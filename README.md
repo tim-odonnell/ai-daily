@@ -98,14 +98,16 @@ with 2-3 points. The first news article came on 2026-08-10, by which time prices
     with an "HBM memory unlock · stock N GB" chip. One alert per card (`hbm_alerted` in radar.json).
   - Unit cases: 8 positives (V100 16→32, Chinese 解锁, MI50, Titan V 12→16, Radeon VII, P100, CMP 170HX, rumor) and
     7 negatives (sale, benchmark, phone unlock, review…) all pass.
-- **Can't see:** Discord (closed), Reddit (needs an API app), X.
+- **Can't see:** Discord (closed), Reddit (API closed to new apps since 2026-10-31, RSS ended 2026-11-13), X.
 
 ## Sources that refuse scripts (not worked around on purpose)
 
 - **eBay**: robots.txt bars bots from search pages (`Disallow: /*_kw`) and scripts get 403. eBay's sold-price API is not open
   to the public.
 - **bestvaluegpu.com**: Vercel browser check.
-- **Reddit** (r/LocalLLaMA etc.): 429/404 for scripts. Adding it would need a free Reddit API app login (OAuth "script" app).
+- **Reddit** (r/LocalLLaMA etc.): 429/404 for scripts. Checked 2026-12-12 (secondary sources; Reddit's own pages block scripts):
+  new Data API access requests closed 2026-10-31, RSS ended 2026-11-13, the remaining public API is due to end by March 2027,
+  and Reddit's Developer Platform (Devvit) runs on Reddit's servers, not on a home machine. So no Reddit source for now.
 
 ## State (in `~/AI-Daily-Reports/data`)
 
