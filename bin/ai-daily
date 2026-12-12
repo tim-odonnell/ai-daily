@@ -772,6 +772,7 @@ th{font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05
 .guide{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 16px 12px;margin:34px 0 40px;font-size:.92rem}
 footer{color:var(--mut);font-size:.8rem;margin:20px 0 40px}
 .radar{background:var(--card);border:2px solid var(--acc);border-radius:10px;padding:2px 14px 8px;margin-top:20px}
+.chip.hbm{background:#b45309;color:#fff;font-weight:700}
 .radar h2{border-bottom:0;margin-top:12px} .radar .item b{font-size:1.02rem} .radar ul.eng{margin:4px 0 2px;padding-left:18px}
 """
 
@@ -1032,7 +1033,9 @@ def run(a):
         t2 = time.time()
         try:
             net = hwradar.Net(log)
-            radar = hwradar.assess(net, NOW - dt.timedelta(hours=WINDOW_H), NOW)
+            since = NOW - dt.timedelta(hours=WINDOW_H)
+            extra = [i for i in items if i['kind'] in ('news', 'blog', 'forum') and (not i['when'] or i['when'] >= since)]
+            radar = hwradar.assess(net, since, NOW, extra=extra)
             log(f'hardware-mod radar: {len(radar)} item(s), {sum(1 for r in radar if r["stage"] >= 2)} at "claimed working" or '
                 f'higher, {net.calls} requests, {time.time() - t2:.0f} s')
         except Exception as e:
@@ -1160,7 +1163,8 @@ def main():
         for i in items:
             j = i['jump']
             js = f'{j[0]:g}->{j[1]:g} GB' if j and j[0] else f'->{j[1]:g} GB' if j else ''
-            print(f"  [{i['label']}] {i['hw']} {js} | {len(i['actors'])} sources, {i['forks']} forks, {i['copies']} copies")
+            hb = f" [HBM MEMORY UNLOCK - stock {'/'.join(str(x) for x in i['hbm']['stock'])} GB]" if i.get('hbm') else ''
+            print(f"  [{i['label']}]{hb} {i['hw']} {js} | {len(i['actors'])} sources, {i['forks']} forks, {i['copies']} copies")
             for sg in i['signals'][:4]:
                 print(f"      {sg['kind']}: {sg['title'][:100]} ({str(sg['when'])[:16]})")
         if a.out:

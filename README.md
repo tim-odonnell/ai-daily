@@ -87,6 +87,17 @@ with 2-3 points. The first news article came on 2026-08-10, by which time prices
     11 accounts), about 8.5 h after the commit and 3 weeks before the press
   - 2026-06-20: nothing (no false alarm)
   - 2026-10-01: also a fresh CMP 70HX unlock attempt
+- **HBM memory-unlock watch (the user's top priority, 2026-12-11):** `HBM_CARDS` lists every HBM GPU with its stock sizes:
+  V100/GV100/Titan V/CMP 100-210, P100, A100/A800/A30, CMP 170HX, H100, MI50/MI60/Radeon VII, MI100/MI210, MI25/Vega, Fury/Nano.
+  `hbm_check()` fires on the card plus an explicit "N GB → M GB" (ratio ≥ 1.25), or unlock/mod/flash words next to memory
+  words (English and Chinese). Sale posts, benchmarks and plain "V100 32GB" mentions are ignored, because 32 GB V100s exist
+  from the factory. "claims… anyone tried?" counts as chatter, "works / confirmed / 成功" as firm.
+  - Dedicated GitHub, HN and English/Chinese news searches.
+  - Also scans every forum, blog and news item ai-daily fetched that night (Level1Techs, ServeTheHome, Phoronix…).
+  - An HBM item is **alerted at its first sighting, even as chatter**: a critical pop-up, pinned at the top of the radar
+    with an "HBM memory unlock · stock N GB" chip. One alert per card (`hbm_alerted` in radar.json).
+  - Unit cases: 8 positives (V100 16→32, Chinese 解锁, MI50, Titan V 12→16, Radeon VII, P100, CMP 170HX, rumor) and
+    7 negatives (sale, benchmark, phone unlock, review…) all pass.
 - **Can't see:** Discord (closed), Reddit (needs an API app), X.
 
 ## Sources that refuse scripts (not worked around on purpose)

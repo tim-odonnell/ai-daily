@@ -34,9 +34,10 @@ TRACK_DAYS = 14
 HW = [  # (key, display name, regex, cheap-used class?)
     ('cmp-hx', 'NVIDIA CMP mining cards', r'\bcmp[ -]?\d{2,3} ?hx\b|\bcmp ?\d{2,3}-\d{3}\b|cmp ?unlock|矿卡', True),
     ('ga100', 'GA100 / A100-class', r'\bga100\b|\ba100\b|\ba800\b', True),
-    ('tesla-old', 'Tesla V100 / P100 / P40 / M40 / K80', r'\b(tesla )?(v100|p100|p40|m40|k80|p4|t4)\b(?![a-z0-9])', True),
+    ('tesla-old', 'Tesla V100 / P100 / P40 / M40 / K80', r'\b(tesla )?(v100|p100|p40|m40|k80|p4|t4)\b(?![a-z0-9])|\bgv100\b|\bgp100\b|titan ?v\b', True),
     ('sxm', 'SXM modules / adapters', r'\bsxm[2-5]?\b', True),
     ('instinct', 'AMD Instinct MI-series', r'\bmi(25|50|60|100|210|250)x?\b|\binstinct\b', True),
+    ('amd-hbm', 'AMD Vega / Fury (HBM)', r'vega ?(56|64|frontier|20)|r9 ?(fury|nano)|fury ?x|\bwx ?9100\b', True),
     ('amd-pro', 'AMD Radeon Pro V620 / W-series / VII', r'\bv620\b|\bw(6800|7800|7900)\b|radeon (pro )?vii', True),
     ('arc', 'Intel Arc / Arc Pro', r'\barc (pro )?[ab]\d{2,3}\b|\bb(50|60|65|70|580)\b(?=.{0,30}(gpu|arc|gb))|battlemage', False),
     ('rtx', 'GeForce RTX (memory mods)', r'\brtx ?(20[6-8]0|30[6-9]0|40[6-9]0|50[6-9]0)( ?ti| ?super)?\b', False),
@@ -54,17 +55,17 @@ MOD = re.compile(r'unlock(s|ed|er|ing|able)?\b|unlobotom|\bv?bios mod|(flash|fla
                  r'解锁|魔改|破解|扩容', re.I)
 SUCCESS = re.compile(r'\b(working|works|worked|unlocked|confirmed|verified|tested|success\w*|passes|passed|stable|'
                      r'achiev\w*|now (shows|reports|has|runs)|done|it lives|is real)\b|成功|实测|亲测', re.I)
-TENTATIVE = re.compile(r'\b(may|might|could|possibl\w*|potential\w*|attempt\w*|wip|research|investigat\w*|explor\w*|'
+TENTATIVE = re.compile(r'\?|\b(claims?|claimed|anyone|rumou?red|can be|supposedly|reportedly|apparently|may|might|could|possibl\w*|potential\w*|attempt\w*|wip|research|investigat\w*|explor\w*|'
                        r'scaffold|probe|untested|theor\w*|rumou?r\w*|plan(ned)?|idea)\b|可能|尝试', re.I)
 NOISE = re.compile(r'bootloader|android|iphone|xiaomi|samsung galaxy|game|dota|palworld|music|kugou|netease|spotify|'
                    r'netflix|premium|vip|crack(ed)? (game|app)|minecraft|f1 live|apk|cheat|license key|activation', re.I)
-JUMP = re.compile(r'(\d{1,3}(?:\.\d)?)\s?(?:GB|GiB|G)\b[^\d\n]{1,25}?(?:→|->|=>|\bto\b|\binto\b|变成|成)\s?(\d{1,3}(?:\.\d)?)\s?(?:GB|GiB|G)\b', re.I)
-SIZE = re.compile(r'(?:unlock\w*|restor\w*|expos\w*|full|解锁)\b.{0,60}?\b(\d{2,3}) ?(?:GB|GiB|G)\b', re.I)
+JUMP = re.compile(r'(?<![\d.])(\d{1,3}(?:\.\d)?)\s?(?:GB|GiB|G)\b(?!\s?/\s?s)[^\d\n]{1,25}?(?:→|->|=>|\bto\b|\binto\b|变成|成)\s?(\d{1,3}(?:\.\d)?)\s?(?:GB|GiB|G)\b(?!\s?/\s?s)', re.I)
+SIZE = re.compile(r'(?:unlock\w*|restor\w*|expos\w*|full|解锁)\b.{0,60}?(?<![\d.])(\d{2,3}) ?(?:GB|GiB|G)\b(?!\s?/\s?s)', re.I)
 MIB = re.compile(r'\b(\d{4,6})\s?MiB\b[^\n]{1,40}?\b(\d{4,6})\s?MiB\b')
 
 
 MODEL_RX = re.compile(r'\bcmp[ -]?(\d{2,3}) ?hx\b|\bcmp ?(\d{2,3}-\d{3})\b|\b(v100|p100|p40|m40|k80|a100|a800|mi\d{2,3}x?|v620|'
-                      r'w\d{4}|rtx ?\d{4}(?: ?ti| ?super)?|rx ?\d{4}(?: ?xtx?)?|7900 ?xtx|arc (?:pro )?[ab]\d{2,3}|b(?:50|60|65|70|580)|'
+                      r'w\d{4}|titan ?v|radeon (?:pro )?vii|gv100|gp100|vega ?(?:56|64|20)|fury ?x?|rtx ?\d{4}(?: ?ti| ?super)?|rx ?\d{4}(?: ?xtx?)?|7900 ?xtx|arc (?:pro )?[ab]\d{2,3}|b(?:50|60|65|70|580)|'
                       r'rk3588|n(?:97|100|150|200|305|355)|strix halo|dgx spark|gb10|jetson \w+)\b', re.I)
 
 
@@ -92,9 +93,61 @@ def hw_of(text):
         if model:
             if key == 'cmp-hx' and not model.startswith('CMP'):
                 model = 'CMP 170HX' if model in ('A100', 'GA100') else model
-            label = f'{BRAND.get(key, "")} {model}'.strip()
+            brand = 'NVIDIA' if model.startswith('TITAN') else 'AMD' if 'RADEON' in model else BRAND.get(key, '')
+            label = f'{brand} {model}'.replace('RADEON', 'Radeon').replace('TITAN', 'Titan').strip()
             return f'{key}:{re.sub(r"[^a-z0-9]", "", model.lower())}', label, cheap
         return key, name, cheap
+    return None
+
+
+# ---------------------------------------------------------------- HBM unlock watch (the user's top priority)
+# Every GPU with HBM memory, its stock sizes, and the GPU-model key hw_of() gives it. A claim that one of these shows MORE
+# memory than it shipped with (V100 16 GB -> 32 GB, MI50 16 -> 32, CMP 170HX 8 -> 64) is alerted from the first chatter.
+HBM_CARDS = [  # (display, regex, stock sizes in GB)
+    ('NVIDIA CMP 170HX', r'cmp[ -]?170 ?hx', (8, 10)),
+    ('NVIDIA CMP 100-210', r'cmp ?100-?210', (16,)),
+    ('NVIDIA V100 / GV100 / Titan V', r'\bv100\b|\bgv100\b|titan ?v\b', (12, 16, 32)),
+    ('NVIDIA P100', r'\bp100\b|\bgp100\b', (12, 16)),
+    ('NVIDIA A100 / A800 / A30', r'\ba100\b|\ba800\b|\ba30\b', (24, 40, 80)),
+    ('NVIDIA H100 / H800', r'\bh100\b|\bh800\b|\bgh100\b', (80, 94)),
+    ('AMD MI50 / MI60 / Radeon VII', r'\bmi ?(50|60)\b|radeon (pro )?vii|vega ?20', (16, 32)),
+    ('AMD MI100 / MI210', r'\bmi ?(100|210)\b', (32, 64)),
+    ('AMD MI25 / Vega HBM2', r'\bmi ?25\b|vega ?(56|64|frontier)|\bwx ?9100\b', (8, 16)),
+    ('AMD Fury / Nano (HBM1)', r'\br9 ?(fury|nano)\b|fury ?x', (4,)),
+]
+MEMW = r'(?:hbm\d?e?|vram|memory|mem\b|显存|内存|\d{1,3} ?(?:gb|gib|g)\b)'
+UNLOCKW = r'(?:unlock\w*|mod(?:ded|ding)?\b|flash\w*|expan\w*|doubl\w*|enabl\w*|restor\w*|upgrad\w*|hack\w*|解锁|扩容|魔改|破解)'
+HBM_TALK = re.compile(UNLOCKW + r'[^.\n]{0,60}?' + MEMW + '|' + MEMW + r'[^.\n]{0,60}?' + UNLOCKW, re.I)
+SALE = re.compile(r'\b(for sale|wts|selling|sold|price|\$\d|listing|ebay|benchmark|vs\.?)\b', re.I)
+
+
+def hbm_check(text):
+    """-> {'card', 'stock', 'jump', 'firm'} when the text talks about MORE memory on an HBM card, else None.
+    Needs the card + (an explicit 'N GB to M GB' above stock, or unlock/mod words next to memory words)."""
+    t = text or ''
+    for name, rx, stock in HBM_CARDS:
+        if not re.search(rx, t, re.I):
+            continue
+        j = jump_of(t)
+        explicit = bool(j and j[0] and j[1] > j[0])
+        talk = HBM_TALK.search(t)
+        if not explicit and not talk:
+            return None
+        if not explicit and SALE.search(t) and not re.search(r'unlock|解锁|扩容|魔改', t, re.I):
+            return None                                   # 'V100 32GB for sale' is not an unlock
+        if NOISE.search(t) and not explicit:
+            return None
+        if not explicit:
+            # 'cheap 16 GB card once unlocked' talks about STOCK memory: needs a size above stock, two stock sizes
+            # (16 and 32 for a V100 = a jump), or 'memory/VRAM/HBM' right next to the unlock word
+            nums = {float(n) for n in re.findall(r'(?<![\d.])(\d{1,3}(?:\.\d)?) ?(?:gb|gib|g)\b(?!\s?/\s?s|ps|\s?per\s?s)', t, re.I)}
+            bigger = any(n > min(stock) and n not in stock for n in nums)
+            implied = len({n for n in nums if n in stock}) >= 2
+            memtalk = re.search(UNLOCKW + r'.{0,20}?(?:hbm\d?e?|vram|memory|显存)|(?:hbm\d?e?|vram|memory|显存).{0,20}?' + UNLOCKW, t, re.I)
+            if not (bigger or implied or (memtalk and not nums) or (memtalk and (bigger or implied))):
+                return None
+        firm = bool(SUCCESS.search(t)) and not TENTATIVE.search(t)
+        return {'card': name, 'stock': stock, 'jump': j, 'firm': firm}
     return None
 
 
@@ -102,11 +155,11 @@ def jump_of(text):
     """'8 GB -> 64 GB' style capacity jump (ratio >= 1.5) -> (small, big) or None."""
     for a, b in JUMP.findall(text or ''):
         a, b = float(a), float(b)
-        if b >= 1.5 * a and 2 <= a <= 512 and b <= 1024:
+        if b >= 1.25 * a and 2 <= a <= 512 and b <= 1024:
             return a, b
     for a, b in MIB.findall(text or ''):
         a, b = int(a), int(b)
-        if b >= 1.5 * a and a >= 2048:
+        if b >= 1.25 * a and a >= 2048:
             return round(a / 1024), round(b / 1024)
     m = SIZE.search(text or '')                         # 'unlock ... 64GB HBM2e': the new size without the old one
     if m and 16 <= float(m.group(1)) <= 1024:
@@ -179,7 +232,8 @@ def _pd(s):
 REPO_QUERIES = ['unlock OR unlocker OR unlocked', 'vbios OR "bios mod" OR fuse OR jtag OR "voltage glitch"',
                 'vram OR hbm OR "memory mod" OR "vram mod"', 'p2p OR "pcie gen" OR nvlink OR sxm',
                 'CMP OR GA100 OR A100 OR V100 OR P40', 'MI50 OR MI60 OR MI100 OR Instinct OR V620',
-                '"mining gpu" OR "mining card" OR 矿卡 OR 显存 OR 解锁']
+                '"mining gpu" OR "mining card" OR 矿卡 OR 显存 OR 解锁',
+                'V100 OR P100 OR GV100 OR "Titan V" OR "CMP 100-210"', 'HBM OR HBM2 OR HBM2e OR "Radeon VII" OR MI25']
 
 
 def github_repos(net, start, end, replay):
@@ -243,7 +297,8 @@ def copies_before(net, name, until):
 
 def github_commits(net, start, end):
     out = []
-    for q in ['"memory working"', 'unlocked GPU', 'unlock VRAM', 'unlock HBM', '"MiB" unlock', 'vbios unlock', '解锁 显存']:
+    for q in ['"memory working"', 'unlocked GPU', 'unlock VRAM', 'unlock HBM', '"MiB" unlock', 'vbios unlock', '解锁 显存',
+              'V100 32GB', 'HBM 32GB unlock']:
         try:
             d = net.gh('/search/commits', search=True, q=f'{q} committer-date:{_iso(start)}..{_iso(end)}', per_page=50)
         except Exception as e:
@@ -254,7 +309,7 @@ def github_commits(net, start, end):
             msg = c['commit']['message'].split('\n')[0]
             blob = f'{repo["full_name"].replace("-", " ")} {repo.get("description") or ""} {msg}'
             h = hw_of(blob)
-            if h and not NOISE.search(blob) and (MOD.search(blob) or jump_of(blob)):
+            if h and not NOISE.search(blob) and (MOD.search(blob) or jump_of(blob) or hbm_check(blob)):
                 out.append({'repo': repo['full_name'], 'msg': msg, 'url': c['html_url'], 'hw': h,
                             'when': c['commit']['committer']['date'], 'owner': repo['owner']['login'], 'blob': blob,
                             'pop': (repo.get('forks_count') or 0) + (repo.get('stargazers_count') or 0)})
@@ -262,7 +317,9 @@ def github_commits(net, start, end):
 
 
 HN_Q = ['unlock gpu', 'unlocked vram', 'unlock memory gpu', 'vram mod', 'memory mod gpu', 'vbios', 'mining gpu', 'mining card',
-        'hbm2', 'cmp 170hx', 'unlocker', 'p2p unlock', 'locked vram', 'gpu hack memory']
+        'hbm2', 'cmp 170hx', 'unlocker', 'p2p unlock', 'locked vram', 'gpu hack memory',
+        'v100 32gb', 'v100 unlock', 'v100 16gb', 'p100 unlock', 'hbm unlock', 'unlock hbm', 'mi50 32gb', 'mi50 unlock',
+        'radeon vii unlock', 'titan v unlock', '16gb to 32gb', 'hbm2 mod']
 
 
 def hn(net, start, end):
@@ -283,7 +340,7 @@ def hn(net, start, end):
             import html as _h
             text = _h.unescape(text)
             hw = hw_of(text)
-            if hw and (MOD.search(text) or jump_of(text)) and not NOISE.search(text):
+            if hw and (MOD.search(text) or jump_of(text) or hbm_check(text)) and not NOISE.search(text):
                 out.append({'text': text[:400], 'story': bool(h.get('title')), 'points': h.get('points') or 0,
                             'url': f'https://news.ycombinator.com/item?id={h["objectID"]}', 'hw': hw,
                             'when': h['created_at'], 'owner': h.get('author') or 'hn'})
@@ -295,7 +352,9 @@ def news(net):
     """Google News, English + Chinese (live runs only: it cannot be bounded to a past date)."""
     out = []
     feeds = [('en', 'GPU OR VRAM OR HBM unlock OR unlocked OR "memory mod" OR "vram mod" when:2d', 'en-US', 'US', 'US:en'),
-             ('zh', '解锁 显存 OR 矿卡 OR 魔改 显存 when:2d', 'zh-CN', 'CN', 'CN:zh-Hans')]
+             ('zh', '解锁 显存 OR 矿卡 OR 魔改 显存 when:2d', 'zh-CN', 'CN', 'CN:zh-Hans'),
+             ('en', 'V100 OR P100 OR MI50 OR HBM OR HBM2 unlock OR unlocked OR "16GB to 32GB" when:2d', 'en-US', 'US', 'US:en'),
+             ('zh', 'V100 解锁 OR HBM 解锁 OR 显存 32G 解锁 OR MI50 解锁 when:2d', 'zh-CN', 'CN', 'CN:zh-Hans')]
     import xml.etree.ElementTree as ET
     for lang, q, hl, gl, ceid in feeds:
         try:
@@ -305,7 +364,7 @@ def news(net):
                 m = re.match(r'(.*) - ([^-]{2,60})$', title.strip())
                 t, src = (m.group(1), m.group(2)) if m else (title, 'News')
                 hw = hw_of(t)
-                if hw and (MOD.search(t) or jump_of(t)) and not NOISE.search(t):
+                if hw and (MOD.search(t) or jump_of(t) or hbm_check(t)) and not NOISE.search(t):
                     out.append({'text': t, 'url': it.findtext('link'), 'hw': hw, 'when': it.findtext('pubDate'),
                                 'owner': src, 'lang': lang})
         except Exception as e:
@@ -317,8 +376,9 @@ def news(net):
 LADDER = {1: 'research / "may be"', 2: 'claimed working', 3: 'independently confirmed', 4: 'in the press'}
 
 
-def assess(net, start, end, replay=False):
-    """-> list of radar items (one per hardware family + main project), strongest first."""
+def assess(net, start, end, replay=False, extra=()):
+    """-> list of radar items (one per hardware family + main project), strongest first.
+    extra = ai-daily's own forum/news/blog items of the night (title, text, url, source, when)."""
     repos = github_repos(net, start, end, replay)
     commits = github_commits(net, start, end)
     hns = hn(net, start, end)
@@ -327,7 +387,19 @@ def assess(net, start, end, replay=False):
 
     def bucket(hwkey):
         return items.setdefault(hwkey, {'hw': None, 'signals': [], 'actors': set(), 'jump': None, 'success': False,
-                                        'tentative': False, 'press': False, 'jumps': [], 'forks': 0, 'copies': 0, 'cheap': False})
+                                        'tentative': False, 'press': False, 'jumps': [], 'forks': 0, 'copies': 0, 'cheap': False,
+                                        'hbm': None})
+
+    def mark_hbm(b, text):
+        hb = hbm_check(text)
+        if hb:
+            this = {'card': hb['card'], 'stock': list(hb['stock'])}
+            short = hb['card'].split(' / ')[0].replace('NVIDIA ', '').replace('AMD ', '')
+            if not b['hbm'] or (short.lower() in (b['hw'] or '').lower() and short.lower() not in b['hbm']['card'].lower()):
+                b['hbm'] = this                         # the card this radar item is about wins over one merely mentioned
+            if hb['firm']:
+                b['success'] = True
+        return hb
 
     # repos: read README (at that moment for replays), count forks and same-name copies up to `end`
     ranked = sorted(repos.values(), key=lambda x: -(x['repo'].get('forks_count', 0) + x['repo'].get('stargazers_count', 0)))
@@ -347,6 +419,7 @@ def assess(net, start, end, replay=False):
         c = copies_before(net, r['name'], end)
         b['forks'] = max(b['forks'], f)
         b['copies'] = max(b['copies'], c)
+        mark_hbm(b, x['blob'] + ' ' + readme[:3000])
         b['signals'].append({'kind': 'GitHub repo', 'title': f'{r["full_name"]}: {(r.get("description") or "")[:120]}',
                              'url': r['html_url'], 'when': r['created_at'],
                              'note': f'{f} forks, {c} same-name copies' + (f', {j[0]:g} GB → {j[1]:g} GB' if j and j[0] else f', → {j[1]:g} GB' if j else '')})
@@ -357,6 +430,7 @@ def assess(net, start, end, replay=False):
         b['actors'].add(c['owner'])
         s = bool(SUCCESS.search(c['msg']))
         b['success'] |= s
+        mark_hbm(b, c['blob'])
         b['signals'].append({'kind': 'commit', 'title': f'{c["repo"]}: "{c["msg"][:100]}"', 'url': c['url'], 'when': c['when'],
                              'note': 'success commit' if s else '', 'pop': c.get('pop', 0)})
     for h in hns:
@@ -368,6 +442,7 @@ def assess(net, start, end, replay=False):
         b['jumps'].append((j, bool(TENTATIVE.search(h['text']))))
         b['success'] |= bool(SUCCESS.search(h['text']) or (j and not TENTATIVE.search(h['text'])))
         b['tentative'] |= bool(TENTATIVE.search(h['text']))
+        mark_hbm(b, h['text'])
         b['signals'].append({'kind': 'HN story' if h['story'] else 'HN comment', 'title': h['text'][:160], 'url': h['url'],
                              'when': h['when'], 'note': f'{h["points"]} pts' if h['story'] else ''})
     for n in nws:
@@ -380,8 +455,27 @@ def assess(net, start, end, replay=False):
         if SUCCESS.search(n['text']) or j or re.search(r'unlock(s|ed)\b|解锁', n['text'], re.I):
             b['press'] = True
             b['success'] = True
+        mark_hbm(b, n['text'])
         b['signals'].append({'kind': 'news' + (' (中文)' if n['lang'] == 'zh' else ''), 'title': n['text'][:160],
                              'url': n['url'], 'when': n['when'], 'note': n['owner']})
+    for x in extra:                                     # forums, blogs and news ai-daily already read tonight
+        text = f'{x.get("title", "")} {x.get("text", "")[:1500]}'
+        hw = hw_of(text)
+        if not hw or NOISE.search(x.get('title', '')):
+            continue
+        hb = hbm_check(text)
+        if not hb and not ((MOD.search(x.get('title', '')) or jump_of(x.get('title', ''))) and SUCCESS.search(text)):
+            continue                                     # outside HBM talk, only a title-level mod that says it works
+        key, name, cheap = hw
+        b = bucket(key)
+        b['hw'], b['cheap'] = b['hw'] or name, cheap
+        b['actors'].add('feed:' + x.get('source', ''))
+        j = jump_of(text)
+        b['jumps'].append((j, bool(TENTATIVE.search(text))))
+        mark_hbm(b, text)
+        b['success'] |= bool(SUCCESS.search(text) and not TENTATIVE.search(text))
+        b['signals'].append({'kind': x.get('source', 'feed'), 'title': x.get('title', '')[:160], 'url': x.get('url', ''),
+                             'when': str(x.get('when') or ''), 'note': 'HBM memory talk' if hb else ''})
     for fam in [k for k in list(items) if ':' not in k]:       # 'a CMP card' + exactly one CMP model seen -> same story
         kids = [k for k in items if k.startswith(fam + ':')]
         if len(kids) == 1:
@@ -389,7 +483,7 @@ def assess(net, start, end, replay=False):
             for f in ('signals', 'jumps'):
                 kid[f] += b0[f]
             kid['actors'] |= b0['actors']
-            for f in ('success', 'tentative', 'press', 'cheap'):
+            for f in ('success', 'tentative', 'press', 'cheap', 'hbm'):
                 kid[f] = kid[f] or b0[f]
             kid['forks'], kid['copies'] = max(kid['forks'], b0['forks']), max(kid['copies'], b0['copies'])
     rank = {'success commit': 0}
@@ -416,7 +510,7 @@ def assess(net, start, end, replay=False):
             uniq.append(sgs[0])
         uniq.sort(key=lambda s: (rank.get(s['note'].split(',')[0], order.get(s['kind'], 6)), str(s['when'])))
         b['signals'] = uniq
-        if key == 'gpu-generic' and not b['jump']:
+        if key == 'gpu-generic' and not b['jump'] and not b['hbm']:
             continue                                     # 'a GPU' with no named hardware and no jump: too vague
         indep = len(b['actors'])
         if b['press']:
@@ -427,7 +521,7 @@ def assess(net, start, end, replay=False):
             stage = 2
         else:
             stage = 1
-        prio = stage * 10 + (6 if b['cheap'] else 0) + (8 if b['jump'] else 0) + min(10, b['forks'] / 5 + b['copies'] + indep)
+        prio = stage * 10 + (40 if b['hbm'] else 0) + (6 if b['cheap'] else 0) + (8 if b['jump'] else 0) + min(10, b['forks'] / 5 + b['copies'] + indep)
         out.append(dict(b, key=key, stage=stage, label=LADDER[stage], prio=prio, actors=sorted(b['actors'])))
     return sorted(out, key=lambda x: -x['prio'])
 
@@ -442,8 +536,10 @@ def track(items, data_dir, now, save=True):
     today, fresh = _day(now), []
     for it in items:
         s = st.setdefault(it['key'], {'first_seen': today, 'hw': it['hw'], 'max_stage': 0, 'days': {}})
-        if it['stage'] >= 2 and s['max_stage'] < 2:
+        if (it['stage'] >= 2 and s['max_stage'] < 2) or (it.get('hbm') and not s.get('hbm_alerted')):
             fresh.append(it['key'])
+            if it.get('hbm'):
+                s['hbm_alerted'] = today
         s['max_stage'] = max(s['max_stage'], it['stage'])
         s['days'][today] = {'stage': it['stage'], 'forks': it['forks'], 'copies': it['copies'], 'actors': len(it['actors']),
                             'signals': len(it['signals'])}
@@ -456,8 +552,8 @@ def track(items, data_dir, now, save=True):
 
 
 def html_box(items, esc, ebay_link):
-    show = [i for i in items if i['stage'] >= 2]
-    watch = [i for i in items if i['stage'] == 1][:4]
+    show = [i for i in items if i['stage'] >= 2 or i.get('hbm')]
+    watch = [i for i in items if i['stage'] == 1 and not i.get('hbm')][:4]
     if not show and not watch:
         return ('<section class="radar"><h2>Hardware-mod radar<small>unlocks, VRAM mods, firmware tricks - checked every night'
                 '</small></h2><p class="muted">Nothing new in the last 48 hours.</p></section>')
@@ -473,7 +569,10 @@ def html_box(items, esc, ebay_link):
             trail = ' · ' + ' → '.join(f'{d[5:]}: {i["history"][d]["forks"]} forks' for d in days[-4:])
         sig = ''.join(f'<li><span class="muted">{esc(s["kind"])}</span> <a href="{esc(s["url"])}">{esc(s["title"])}</a>'
                       f'{" <span class=muted>(" + esc(s["note"]) + ")</span>" if s["note"] else ""}</li>' for s in i['signals'][:6])
-        out.append(f'<div class="item radar-{i["stage"]}"><span class="chip multi">{esc(i["label"])}</span> '
+        hb = i.get('hbm')
+        hbm_chip = (f'<span class="chip hbm">HBM memory unlock · stock {"/".join(str(x) for x in hb["stock"])} GB</span> '
+                    if hb else '')
+        out.append(f'<div class="item radar-{i["stage"]}">{hbm_chip}<span class="chip multi">{esc(i["label"])}</span> '
                    f'<b>{esc(i["hw"])}</b>{jump}{" · cheap used hardware" if i["cheap"] else ""}'
                    f'<div class="m">{len(i["actors"])} independent sources · {i["forks"]} forks · {i["copies"]} copies{age}{trail}'
                    f' · <a href="{esc(ebay_link(i["hw"]))}">eBay sold</a></div><ul class="eng">{sig}</ul></div>')
@@ -492,8 +591,9 @@ def popup(items, fresh):
         if i['key'] in fresh:
             jump = (f' {i["jump"][0]:g}→{i["jump"][1]:g} GB' if i['jump'] and i['jump'][0] else
                     f' →{i["jump"][1]:g} GB' if i['jump'] else '')
+            kind = 'HBM memory unlock' if i.get('hbm') else 'Hardware mod'
             subprocess.run(['notify-send', '-a', 'AI-Daily', '-u', 'critical', '-i', 'dialog-information',
-                            f'Hardware mod: {i["hw"]}{jump}', f'{i["label"]} - {i["signals"][0]["title"][:150]}\n'
+                            f'{kind}: {i["hw"]}{jump}', f'{i["label"]} - {i["signals"][0]["title"][:150]}\n'
                             'See timodonnell.info/ai-daily'], check=False)
 
 
