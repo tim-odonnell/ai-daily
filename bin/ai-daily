@@ -26,6 +26,9 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import hwradar  # noqa: E402
+
 HOME = os.path.expanduser('~')
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 OUT = os.path.join(HOME, 'AI-Daily-Reports')
@@ -768,6 +771,8 @@ th{font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05
 .hit{color:var(--acc);font-weight:600} .muted{color:var(--mut);font-size:.85rem} .warn{color:var(--warn);font-weight:600}
 .guide{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 16px 12px;margin:34px 0 40px;font-size:.92rem}
 footer{color:var(--mut);font-size:.8rem;margin:20px 0 40px}
+.radar{background:var(--card);border:2px solid var(--acc);border-radius:10px;padding:2px 14px 8px;margin-top:20px}
+.radar h2{border-bottom:0;margin-top:12px} .radar .item b{font-size:1.02rem} .radar ul.eng{margin:4px 0 2px;padding-left:18px}
 """
 
 
@@ -848,7 +853,11 @@ def render_engines(dig):
     return ''.join(out)
 
 
-def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status):
+def ebay_sold(words):
+    return 'https://www.ebay.com/sch/i.html?' + urllib.parse.urlencode({'_nkw': words, 'LH_Sold': 1, 'LH_Complete': 1})
+
+
+def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status, radar=()):
     when = dt.datetime.now().strftime('%a %b %-d, %Y · %-I:%M %p').upper()
     parts = [f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -860,6 +869,7 @@ def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, 
 <main class="wrap">''']
     if status.get('warn'):
         parts.append(f'<p class="warn">{e(status["warn"])}</p>')
+    parts.append(hwradar.html_box(list(radar), e, lambda hw: ebay_sold(re.sub(r'[/(].*', '', hw).strip())))
     parts.append('<h2>Top stories</h2><div class="top">')
     parts += [render_item(g) for g in top] or ['<p class="muted">Nothing scored high enough today.</p>']
     parts.append('</div>')
@@ -916,6 +926,13 @@ per top story. It looks for the "micro but important" news that matters if you r
 models that top their class, engines and tricks that make old hardware faster, cheap or unlockable cards before prices climb,
 image/video/audio breakthroughs, security problems in the open-model world, laws and licenses that touch open weights, and
 companies using open models for real work.</p>
+<p><b>Hardware-mod radar</b> (the framed box at the top) looks for unlocks, VRAM/memory mods and firmware tricks on
+hardware people buy for local AI. It reads brand-new GitHub projects and commits, Hacker News stories <i>and</i> comments with
+no minimum points, and English and Chinese news. It shows a find from the first credible sign, with a label that climbs as
+evidence comes in: research → claimed working → independently confirmed (several people or a burst of copies) → in the press.
+It was tested against the 2026 CMP 170HX unlock: run as of the morning after the "Memory working!" commit, it reports "independently
+confirmed, → 64 GB" about 8 hours after the commit and three weeks before the first news article, while the cards were still
+cheap. New finds that reach "claimed working" also pop up on this laptop's desktop.</p>
 <p><b>How stories are picked.</b> Fixed keyword rules, not the AI. Points for local/affordable topics (VRAM, GGUF, llama.cpp,
 quantization, used prices, unlocks, open weights...); points off for stock prices, funding and ads. Left out entirely: news about
 closed models (GPT, Claude, Gemini...) unless it involves open ones, people asking for help, and stories whose weights look API-only.
@@ -1008,6 +1025,23 @@ def run(a):
                    'items': [dict(i, when=i['when'].isoformat() if i['when'] else None) for i in items]},
                   open(cache_f, 'w'))
         log(f'fetched {len(items)} items from {len(ok)} sources ({len(fails)} failed) in {time.time() - t0:.0f} s')
+    radar_f = os.path.join(DATA, 'radar-latest.json')
+    if a.cached and os.path.exists(radar_f):
+        radar = json.load(open(radar_f))
+    else:
+        t2 = time.time()
+        try:
+            net = hwradar.Net(log)
+            radar = hwradar.assess(net, NOW - dt.timedelta(hours=WINDOW_H), NOW)
+            log(f'hardware-mod radar: {len(radar)} item(s), {sum(1 for r in radar if r["stage"] >= 2)} at "claimed working" or '
+                f'higher, {net.calls} requests, {time.time() - t2:.0f} s')
+        except Exception as e:
+            radar = []
+            log(f'hardware-mod radar FAILED: {type(e).__name__}: {e}')
+        json.dump(radar, open(radar_f, 'w'), default=list)
+    radar, fresh = hwradar.track(radar, DATA, NOW, save=SAVE)
+    if SAVE and not a.cached:
+        hwradar.popup(radar, fresh)
     cutoff = NOW - dt.timedelta(hours=WINDOW_H)
     items = [i for i in items if i['kind'] == 'hf' or (i['when'] and i['when'] >= cutoff) or (not i['when'] and i['kind'] == 'forum')]
     for i in items:
@@ -1095,7 +1129,7 @@ def run(a):
               'sources': ', '.join(ok),
               'counts': f'{len(shown)} stories shown of {len(groups)} kept from {len(ok)} sources'
                         + (f'; did not answer: {", ".join(fails)}' if fails else '') + '.'}
-    page = build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status)
+    page = build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status, radar)
     if SAVE:
         for g in shown:
             for x in g['items']:
@@ -1116,7 +1150,23 @@ def main():
     ap.add_argument('--cached', action='store_true', help='reuse the last fetch (for tuning; with --out)')
     ap.add_argument('--llm-minutes', type=float, default=20, help='stop asking the model after this long (default 20)')
     ap.add_argument('--notify', action='store_true', help='desktop pop-up when it fails')
+    ap.add_argument('--replay-radar', metavar='UTC_TIME', help='test: run the hardware-mod radar as if it were then '
+                    '(e.g. 2026-07-19T06:20); prints the result, --out writes the radar box; saves nothing')
     a = ap.parse_args()
+    if a.replay_radar:
+        at = dt.datetime.fromisoformat(a.replay_radar).replace(tzinfo=dt.timezone.utc)
+        items, calls = hwradar.replay(at, log=print)
+        print(f'radar as of {at:%Y-%m-%d %H:%M} UTC ({calls} requests):')
+        for i in items:
+            j = i['jump']
+            js = f'{j[0]:g}->{j[1]:g} GB' if j and j[0] else f'->{j[1]:g} GB' if j else ''
+            print(f"  [{i['label']}] {i['hw']} {js} | {len(i['actors'])} sources, {i['forks']} forks, {i['copies']} copies")
+            for sg in i['signals'][:4]:
+                print(f"      {sg['kind']}: {sg['title'][:100]} ({str(sg['when'])[:16]})")
+        if a.out:
+            box = hwradar.html_box(items, lambda x: html.escape(str(x or ''), quote=True), lambda hw: ebay_sold(hw))
+            open(a.out, 'w').write(f'<!doctype html><meta charset="utf-8"><style>{CSS}</style><main class="wrap">{box}</main>')
+        return
     global SAVE
     SAVE = not a.out
     try:

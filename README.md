@@ -58,6 +58,37 @@ the same new thing. Stock prices, funding rounds and earnings are scored down.
 Tuning: `ai-daily --cached --out /tmp/x.html [--no-llm]` rebuilds from the last fetch (`data/fetch-latest.json`) without
 touching the sources or the saved history.
 
+## Hardware-mod radar (`bin/hwradar.py`)
+
+Goal: flag a hardware mod that helps local-AI homelabs (memory/compute unlocks, VRAM mods, firmware/fuse tricks, P2P/PCIe
+unlocks) within ~24 h of its first public mention, before the press and before used prices move. Built from the CMP 170HX
+case: the first signs (2026-07-18) were a GitHub commit "Memory working!", copies of the repo and two Hacker News posts
+with 2-3 points. The first news article came on 2026-08-10, by which time prices had already moved.
+
+- **Signals:**
+  - GitHub repo search (created or pushed in 48 h)
+  - GitHub commit search (success phrases)
+  - Hacker News stories **and comments, no points floor**
+  - Google News in English and Chinese (解锁 显存 / 矿卡 / 魔改)
+
+  It uses the gh login when the keyring is unlocked, otherwise GitHub's no-login limits, paced, with retry.
+- **Rules (script):** a hardware name (per card model: CMP 170HX and CMP 40HX are different stories) plus a mod word or a
+  capacity jump (8 GB → 64 GB, MiB pairs, "unlock … 64GB"). Game, phone and music "unlocks" are filtered out. When sizes
+  disagree, the smaller firm claim wins over a "may be" one.
+- **Claim ladder:** research → claimed working → independently confirmed (3+ independent accounts, 10+ forks or 3+ same-name
+  copies) → in the press. Shown in a framed box at the top of the page.
+- **Tracking:** each card is followed for 14 days (`data/radar.json`). The first time a card reaches "claimed working" it
+  gets a critical desktop pop-up.
+- **Replay test:** `ai-daily --replay-radar 2026-07-19T06:20 [--out box.html]`. Every query is bounded to that moment;
+  forks and copies are counted up to then, and the README is read at the last commit before then. Nothing is saved.
+  Results:
+  - 2026-07-18 06:20: CMP 170HX "research" (the 80GB probe commits, 6 copies)
+  - **2026-07-19 06:20: CMP 170HX "independently confirmed, → 64 GB"** (Memory working! commit, both HN posts, 8 copies,
+    11 accounts), about 8.5 h after the commit and 3 weeks before the press
+  - 2026-06-20: nothing (no false alarm)
+  - 2026-10-01: also a fresh CMP 70HX unlock attempt
+- **Can't see:** Discord (closed), Reddit (needs an API app), X.
+
 ## Sources that refuse scripts (not worked around on purpose)
 
 - **eBay**: robots.txt bars bots from search pages (`Disallow: /*_kw`) and scripts get 403. eBay's sold-price API is not open
