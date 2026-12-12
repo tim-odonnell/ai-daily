@@ -1,0 +1,19 @@
+{
+  "_about": "Hardware the AI-Daily price watch looks for in every story. 'match' is a case-insensitive regular expression. 'ebay' is the search words for the human 'eBay sold' link (the script never fetches eBay: its robots.txt bars bots from search pages). Edit freely; the next run uses it.",
+  "cards": [
+    {"name": "NVIDIA CMP 170HX", "match": "cmp[ -]?170\\s?hx", "note": "8 GB HBM2 mining card; unlockable for compute", "ebay": "cmp 170hx"},
+    {"name": "NVIDIA CMP 90HX / 100HX", "match": "cmp[ -]?(90|100)\\s?hx", "note": "other CMP mining cards", "ebay": "nvidia cmp 90hx"},
+    {"name": "AMD Instinct MI50 / MI60", "match": "\\bmi[ -]?(50|60)\\b|radeon vii pro", "note": "16/32 GB HBM2, cheap datacenter pulls", "ebay": "amd instinct mi50 32gb"},
+    {"name": "AMD Instinct MI100", "match": "\\bmi[ -]?100\\b", "note": "32 GB HBM2", "ebay": "amd instinct mi100"},
+    {"name": "Tesla P40 / P100", "match": "\\b(tesla )?p(40|100)\\b(?![a-z])", "note": "24 / 16 GB Pascal", "ebay": "tesla p40 24gb"},
+    {"name": "Tesla V100 (SXM2/PCIe)", "match": "\\bv100\\b", "note": "16/32 GB; SXM2-to-PCIe adapters", "ebay": "tesla v100 32gb"},
+    {"name": "RTX 3090", "match": "rtx ?3090", "note": "24 GB consumer baseline", "ebay": "rtx 3090"},
+    {"name": "RTX 2080 Ti 22 GB mod", "match": "2080 ?ti.{0,20}22 ?gb|22 ?gb.{0,20}2080 ?ti", "note": "memory-doubled mod", "ebay": "2080 ti 22gb"},
+    {"name": "RTX 4090 48 GB / 5090 mods", "match": "4090.{0,20}48 ?gb|48 ?gb.{0,20}4090|5090.{0,20}(64|96) ?gb", "note": "memory-expanded cards", "ebay": "rtx 4090 48gb"},
+    {"name": "Intel Arc Pro B60 / B50", "match": "arc pro b(50|60)|\\bb60\\b.{0,20}(48|24) ?gb", "note": "cheap VRAM per dollar", "ebay": "intel arc pro b60"},
+    {"name": "Radeon AI PRO R9700 / 7900 XTX", "match": "r9700|7900 ?xtx", "note": "32 / 24 GB AMD", "ebay": "radeon ai pro r9700"},
+    {"name": "Strix Halo (Ryzen AI Max+ 395)", "match": "strix halo|ai max\\+? ?395|ryzen ai max", "note": "128 GB unified-memory mini PCs", "ebay": "ryzen ai max 395 128gb"},
+    {"name": "DGX Spark / GB10", "match": "dgx spark|\\bgb10\\b", "note": "128 GB unified ARM box", "ebay": "dgx spark"},
+    {"name": "RAM / DRAM prices", "match": "dram (price|shortage|contract)|ddr5 price|lpddr5x? price|memory prices", "note": "what more RAM costs this month", "ebay": "ddr5 64gb kit"}
+  ]
+}

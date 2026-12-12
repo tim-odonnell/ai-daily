@@ -1,0 +1,15 @@
+[Unit]
+Description=Build and publish timodonnell.info/ai-daily (open-model / local-AI news, last 48 h)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# travel Wi-Fi can say "connected" while names don't resolve: wait up to 5 min (a failure here doesn't stop the run)
+ExecStartPre=-%h/.local/bin/econ-netwait 300
+ExecStart=%h/.local/bin/ai-daily --notify
+TimeoutStartSec=45min
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=600M

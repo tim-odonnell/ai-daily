@@ -1,0 +1,10 @@
+[Unit]
+Description=AI-Daily at 02:20 - inside the 01:00-03:10 night window, so the economy E2B on :8099 writes the summaries
+
+[Timer]
+OnCalendar=*-*-* 02:20:00
+# a run missed while the laptop was off is made at the next boot (then the model is used only if llama-swap is idle)
+Persistent=true
+
+[Install]
+WantedBy=timers.target
