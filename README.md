@@ -98,6 +98,23 @@ with 2-3 points. The first news article came on 2026-08-10, by which time prices
     with an "HBM memory unlock · stock N GB" chip. One alert per card (`hbm_alerted` in radar.json).
   - Unit cases: 8 positives (V100 16→32, Chinese 解锁, MI50, Titan V 12→16, Radeon VII, P100, CMP 170HX, rumor) and
     7 negatives (sale, benchmark, phone unlock, review…) all pass.
+- **Where mods surface first (survey 2026-12-12) and what the radar reads for it:**
+  - CMP 170HX: GitHub → Discord → HN (2-3 pts) → Chinese community → news (3 weeks) → Level1Techs (4 weeks)
+  - 2080 Ti 22 GB, 3070 16 GB, 4090 48 GB: a modder's YouTube video (VIK-on) and the Chinese market (AutoDL cloud, Xianyu,
+    X posts); the English press came months later
+  - V100 SXM2→PCIe adapters: Chinese hobbyist boards sold on Xianyu
+
+  So, besides GitHub, HN and news, the radar reads (`FORUM_FEEDS`, live runs only):
+  - all ServeTheHome forums, Overclock.net, EEVblog
+  - V2EX (硬件 + tech, Chinese), Lemmy LocalLLaMA
+  - YouTube feeds: Level1Techs, ServeTheHome, Digital Spaceport, Alex Ziskind, Hardware Haven, Jeff Geerling
+  - **4chan /lmg/** (public JSON API, 1 request/s). Only posts passing the mod/HBM rules count, and only the matching
+    phrase is shown, never whole posts.
+  - **TechPowerUp VGA BIOS database**: a newly uploaded BIOS with a memory size never seen before for that card, and
+    larger than all of them ("first RTX 3080 24 GB BIOS — otherwise 8/10/16 GB"), means someone dumped a modded card.
+    The first run only records a baseline (`data/tpu-bios-seen.json`).
+
+  Refused or not readable, and not worked around: Chiphell (567), Bilibili (412), Gitee, Xianyu, Discord, X, Reddit.
 - **Can't see:** Discord (closed), Reddit (API closed to new apps since 2026-10-31, RSS ended 2026-11-13), X.
 
 ## Sources that refuse scripts (not worked around on purpose)

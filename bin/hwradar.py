@@ -372,17 +372,166 @@ def news(net):
     return out
 
 
+# ---------------------------------------------------------------- where mods surface first (2026-12-12 survey)
+# CMP 170HX: GitHub -> Discord -> HN (2-3 pts) -> Chinese community -> news (3 weeks) -> Level1Techs (4 weeks).
+# 2080 Ti 22GB / 3070 16GB / 4090 48GB: a modder's YouTube video (VIK-on) and the Chinese market (AutoDL, Xianyu, X posts),
+# press months later. V100 SXM2->PCIe adapters: Chinese hobbyist hardware sold on Xianyu. Readable here, honestly:
+# forum and channel feeds below, 4chan /lmg/ (public JSON API), TechPowerUp's VGA BIOS database (a modded card's BIOS
+# with a never-sold memory size). Refused / not readable: Chiphell (567), Bilibili (412), Gitee, Xianyu, Discord, X, Reddit.
+FORUM_FEEDS = [
+    ('ServeTheHome forums', 'https://forums.servethehome.com/index.php?forums/-/index.rss'),
+    ('Overclock.net', 'https://www.overclock.net/forums/-/index.rss'),
+    ('EEVblog forum', 'https://www.eevblog.com/forum/index.php?action=.xml;type=rss'),
+    ('V2EX 硬件', 'https://www.v2ex.com/feed/hardware.xml'),
+    ('V2EX tech', 'https://www.v2ex.com/feed/tab/tech.xml'),
+    ('Lemmy LocalLLaMA', 'https://sh.itjust.works/feeds/c/localllama.xml'),
+    ('YouTube: Level1Techs', 'https://www.youtube.com/feeds/videos.xml?channel_id=UC4w1YQAJMWOz4qtxinq55LQ'),
+    ('YouTube: ServeTheHome', 'https://www.youtube.com/feeds/videos.xml?channel_id=UCv6J_jJa8GJqFwQNgNrMuww'),
+    ('YouTube: Digital Spaceport', 'https://www.youtube.com/feeds/videos.xml?channel_id=UCiaQzXI5528Il6r2NNkrkJA'),
+    ('YouTube: Alex Ziskind', 'https://www.youtube.com/feeds/videos.xml?channel_id=UCajiMK_CY9icRhLepS8_3ug'),
+    ('YouTube: Hardware Haven', 'https://www.youtube.com/feeds/videos.xml?channel_id=UCgdTVe88YVSrOZ9qKumhULQ'),
+    ('YouTube: Jeff Geerling', 'https://www.youtube.com/feeds/videos.xml?channel_id=UCR-DXc1voovS8nhAvccRZhg'),
+]
+
+
+def _feed(raw, label):
+    import xml.etree.ElementTree as ET
+    import html as _h
+    A, M = '{http://www.w3.org/2005/Atom}', '{http://search.yahoo.com/mrss/}'
+    root, out = ET.fromstring(raw), []
+    for e in root.findall(A + 'entry') or root.findall('.//item'):
+        if e.tag == A + 'entry':
+            link = next((l.get('href') for l in e.findall(A + 'link') if l.get('rel') in (None, 'alternate')), '')
+            body = e.findtext(A + 'content') or e.findtext(A + 'summary') or e.findtext(f'{M}group/{M}description') or ''
+            when = e.findtext(A + 'published') or e.findtext(A + 'updated')
+            title = e.findtext(A + 'title') or ''
+        else:
+            link, title = (e.findtext('link') or '').strip(), e.findtext('title') or ''
+            body, when = e.findtext('description') or '', e.findtext('pubDate')
+        body = re.sub(r'\s+', ' ', _h.unescape(re.sub(r'<[^>]+>', ' ', body)))
+        out.append({'title': _h.unescape(title).strip(), 'text': body[:2000], 'url': link, 'source': label, 'when': when})
+    return out
+
+
+def _when(w):
+    import email.utils
+    if not w:
+        return None
+    try:
+        d = email.utils.parsedate_to_datetime(w)
+    except Exception:
+        d = _pd(str(w))
+    if d and not d.tzinfo:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    return d
+
+
+def forums(net, start):
+    out = []
+    for label, url in FORUM_FEEDS:
+        try:
+            for x in _feed(net.get(url), label):
+                d = _when(x['when'])
+                if d is None or d >= start:
+                    out.append(x)
+        except Exception as e:
+            net.log(f'  radar: {label} failed: {type(e).__name__}')
+    return out
+
+
+def lmg(net, start, end):
+    """4chan /g/ 'Local Models General' (public JSON API, 1 request/s). Only posts that pass the hardware-mod or HBM
+    rules are kept, and only the matching phrase is shown on the page - never whole posts."""
+    import html as _h
+    out = []
+    try:
+        cat = json.loads(net.get('https://a.4cdn.org/g/catalog.json'))
+    except Exception as e:
+        net.log(f'  radar: 4chan catalog failed: {type(e).__name__}')
+        return out
+    threads = [t['no'] for pg in cat for t in pg['threads'] if '/lmg/' in (t.get('sub') or '') + (t.get('com') or '')[:200]]
+    for no in threads[:2]:
+        time.sleep(1.1)
+        try:
+            posts = json.loads(net.get(f'https://a.4cdn.org/g/thread/{no}.json'))['posts']
+        except Exception:
+            continue
+        for p in posts:
+            d = dt.datetime.fromtimestamp(p['time'], dt.timezone.utc)
+            if not (start <= d <= end):
+                continue
+            text = re.sub(r'\s+', ' ', _h.unescape(re.sub(r'<br\s*/?>', ' ', re.sub(r'<(?!br)[^>]+>', '', p.get('com') or ''))))
+            hw = hw_of(text)
+            if not hw or NOISE.search(text):
+                continue
+            hb = hbm_check(text)
+            if not hb and not (MOD.search(text) and (SUCCESS.search(text) or jump_of(text))):
+                continue
+            m = HBM_TALK.search(text) or MOD.search(text)
+            a = max(0, m.start() - 70)
+            snippet = ('…' if a else '') + text[a:m.end() + 70].strip() + '…'
+            out.append({'title': snippet[:170], 'text': text[:800], 'source': '4chan /lmg/',
+                        'url': f'https://boards.4chan.org/g/thread/{no}#p{p["no"]}', 'when': d.isoformat()})
+    return out
+
+
+def tpu_bios(net, data_dir, save=True):
+    """TechPowerUp VGA BIOS database, newest uploads. A BIOS whose memory size is the FIRST of its size for that card
+    in the database (RTX 2080 Ti 22 GB, RTX 4090 48 GB...) means someone dumped a modded card. First run = baseline."""
+    import html as _h
+    f = os.path.join(data_dir, 'tpu-bios-seen.json')
+    seen = set(json.load(open(f))) if os.path.exists(f) else None
+    try:
+        page = net.get('https://www.techpowerup.com/vgabios/?latest').decode('utf-8', 'replace')
+    except Exception as e:
+        net.log(f'  radar: TPU BIOS database failed: {type(e).__name__}')
+        return []
+
+    def rows(html_):
+        out = []
+        for r in re.findall(r'<tr[^>]*>(.*?)</tr>', html_, re.S):
+            cells = [re.sub(r'\s+', ' ', _h.unescape(re.sub('<[^>]+>', '', c))).strip() for c in re.findall(r'<td[^>]*>(.*?)</td>', r, re.S)]
+            link = re.search(r'href="(/vgabios/(\d+)/[^".]+)"', r)
+            m = re.match(r'(.*?)\s(\d{1,3})\s?GB\b', cells[1]) if len(cells) > 1 else None
+            if link and m:
+                out.append({'id': link.group(2), 'url': 'https://www.techpowerup.com' + link.group(1), 'brand': cells[0],
+                            'model': m.group(1).strip(), 'gb': int(m.group(2)), 'mem': next((c for c in cells if re.match(r'(G?DDR|HBM)', c)), '')})
+        return out
+    latest = rows(page)
+    found = []
+    if seen is not None:
+        for r in [r for r in latest if r['id'] not in seen][:8]:
+            try:
+                time.sleep(1)
+                others = rows(net.get('https://www.techpowerup.com/vgabios/?' + urllib.parse.urlencode({'model': r['model']})).decode('utf-8', 'replace'))
+            except Exception:
+                continue
+            same = [o for o in others if o['model'] == r['model']]
+            sizes = {o['gb'] for o in same}
+            if same and sum(1 for o in same if o['gb'] == r['gb']) <= 1 and len(sizes) > 1 and r['gb'] > max(sizes - {r['gb']}):
+                usual = sorted(sizes - {r['gb']})
+                found.append({'title': f'TechPowerUp BIOS database: first {r["model"]} {r["gb"]} GB BIOS ({r["brand"]}, {r["mem"]}) - '
+                                       f'this card is otherwise {"/".join(map(str, usual))} GB',
+                              'url': r['url'], 'model': r['model'], 'gb': r['gb'], 'usual': usual})
+    if save:
+        json.dump(sorted((seen or set()) | {r['id'] for r in latest})[-5000:], open(f, 'w'))
+    return found
+
+
 # ---------------------------------------------------------------- ladder
 LADDER = {1: 'research / "may be"', 2: 'claimed working', 3: 'independently confirmed', 4: 'in the press'}
 
 
-def assess(net, start, end, replay=False, extra=()):
+def assess(net, start, end, replay=False, extra=(), data_dir=None, save=True):
     """-> list of radar items (one per hardware family + main project), strongest first.
     extra = ai-daily's own forum/news/blog items of the night (title, text, url, source, when)."""
     repos = github_repos(net, start, end, replay)
     commits = github_commits(net, start, end)
     hns = hn(net, start, end)
     nws = [] if replay else news(net)
+    if not replay:
+        extra = list(extra) + forums(net, start) + lmg(net, start, end)
+    bios = [] if replay or not data_dir else tpu_bios(net, data_dir, save)
     items = {}
 
     def bucket(hwkey):
@@ -476,6 +625,15 @@ def assess(net, start, end, replay=False, extra=()):
         b['success'] |= bool(SUCCESS.search(text) and not TENTATIVE.search(text))
         b['signals'].append({'kind': x.get('source', 'feed'), 'title': x.get('title', '')[:160], 'url': x.get('url', ''),
                              'when': str(x.get('when') or ''), 'note': 'HBM memory talk' if hb else ''})
+    for bb in bios:                                     # a never-before-seen memory size in the BIOS database
+        hw = hw_of(bb['model']) or ('gpu-generic', 'GPU', False)
+        b = bucket(hw[0])
+        b['hw'], b['cheap'] = b['hw'] or hw[1], hw[2]
+        b['actors'].add('TechPowerUp BIOS database')
+        b['jumps'].append(((bb['usual'][-1], float(bb['gb'])) if bb['usual'] and bb['gb'] > bb['usual'][-1] else (None, float(bb['gb'])), False))
+        b['success'] = True
+        mark_hbm(b, bb['title'])
+        b['signals'].append({'kind': 'BIOS database', 'title': bb['title'], 'url': bb['url'], 'when': '', 'note': 'new memory size'})
     for fam in [k for k in list(items) if ':' not in k]:       # 'a CMP card' + exactly one CMP model seen -> same story
         kids = [k for k in items if k.startswith(fam + ':')]
         if len(kids) == 1:
@@ -487,7 +645,7 @@ def assess(net, start, end, replay=False, extra=()):
                 kid[f] = kid[f] or b0[f]
             kid['forks'], kid['copies'] = max(kid['forks'], b0['forks']), max(kid['copies'], b0['copies'])
     rank = {'success commit': 0}
-    order = {'HN story': 1, 'news': 2, 'news (中文)': 2, 'GitHub repo': 3, 'HN comment': 4, 'commit': 5}
+    order = {'HN story': 1, 'BIOS database': 1, 'news': 2, 'news (中文)': 2, '4chan /lmg/': 2, 'GitHub repo': 3, 'HN comment': 4, 'commit': 5}
     out = []
     for key, b in items.items():
         firm = [j for j, maybe in b['jumps'] if j and not maybe]

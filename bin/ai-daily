@@ -1035,7 +1035,7 @@ def run(a):
             net = hwradar.Net(log)
             since = NOW - dt.timedelta(hours=WINDOW_H)
             extra = [i for i in items if i['kind'] in ('news', 'blog', 'forum') and (not i['when'] or i['when'] >= since)]
-            radar = hwradar.assess(net, since, NOW, extra=extra)
+            radar = hwradar.assess(net, since, NOW, extra=extra, data_dir=DATA, save=SAVE)
             log(f'hardware-mod radar: {len(radar)} item(s), {sum(1 for r in radar if r["stage"] >= 2)} at "claimed working" or '
                 f'higher, {net.calls} requests, {time.time() - t2:.0f} s')
         except Exception as e:
