@@ -429,13 +429,24 @@ def _when(w):
 def forums(net, start):
     out = []
     for label, url in FORUM_FEEDS:
-        try:
-            for x in _feed(net.get(url), label):
-                d = _when(x['when'])
-                if d is None or d >= start:
-                    out.append(x)
-        except Exception as e:
-            net.log(f'  radar: {label} failed: {type(e).__name__}')
+        # YouTube's channel feeds now and then answer 404/5xx for channels that exist (seen 2026-12-11/12:
+        # one night all six failed, the next only Hardware Haven; minutes later all answered 200). Retry those.
+        tries = 3 if 'youtube.com/feeds' in url else 1
+        for attempt in range(tries):
+            try:
+                for x in _feed(net.get(url), label):
+                    d = _when(x['when'])
+                    if d is None or d >= start:
+                        out.append(x)
+                break
+            except Exception as e:
+                code = getattr(e, 'code', None)
+                if attempt + 1 < tries and (code is None or code == 404 or code >= 500):
+                    time.sleep((8, 30)[attempt])
+                    continue
+                why = f'HTTP {code}' if code else type(e).__name__
+                net.log(f'  radar: {label} failed: {why}' + (f' after {tries} tries' if tries > 1 else ''))
+                break
     return out
 
 
