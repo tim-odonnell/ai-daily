@@ -54,6 +54,10 @@ the same new thing. Stock prices, funding rounds and earnings are scored down.
    and are never padded. A Hugging Face model is "new" when first seen in the top 40 today and made in the last 10 days.
 8. **Rising today** (names vs the 7-day average) and the **price watch** (`watchlist.json`: rows only for cards in the news
    or with a price on record; the rest listed as "quiet" with eBay-sold links).
+   **Off the map** is the net for the unexpected: names first seen this week in *any* fetched headline (including
+   stories the keyword rules dropped), mentioned by 2+ independent (non-aggregator) sources, not already covered by the
+   page or already on this laptop, and touching AI somewhere. Max 4; a name shown before returns as "back, day N" for
+   up to 14 days. History in `data/offmap.json` (first run seeds it from older headlines in the fetch).
 
 Tuning: `ai-daily --cached --out /tmp/x.html [--no-llm]` rebuilds from the last fetch (`data/fetch-latest.json`) without
 touching the sources or the saved history.

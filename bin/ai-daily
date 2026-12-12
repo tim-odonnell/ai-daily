@@ -138,7 +138,7 @@ PENALTY = re.compile(r'\bstocks?\b|\bshares?\b(?! (weights|code|the))|earnings|r
                      r'\$\d+(\.\d+)? ?(billion|trillion|bn)\b|lifetime plan|coupon|sponsored|% off|webinar', re.I)
 # closed models: a story about them is dropped unless it is also about open models (or policy)
 CLOSED = re.compile(r'\b(gpt-?\d[\w.]*|chatgpt|claude|gemini|grok|copilot|o\d-(mini|pro)|sora|veo ?\d|midjourney|'
-                    r'fable|opus|sonnet|haiku)\b', re.I)
+                    r'fable|opus|sonnet|haiku|nano ?banana|imagen ?\d|kling|seedance|firefly)\b', re.I)
 OPEN_WORD = re.compile(r'open[- ]weights?|open[- ]source|gguf|\blocal|hugging ?face|llama\.?cpp|ollama|\b(qwen|deepseek|'
                        r'gemma|mistral|glm|kimi|gpt-oss|inkling|llama)\b', re.I)
 # people asking for help are not news (unless the thread got real attention)
@@ -653,6 +653,110 @@ def rising(items):
     return sorted(out, key=lambda x: -(x['n'] - x['base']))[:8], len(past)
 
 
+# ---------------------------------------------------------------- off the map
+# Big consumer/corporate names that are never "a new direction" on their own.
+OFFMAP_STOP = re.compile(r'^(OpenAI|GitHub|YouTube|LinkedIn|TikTok|PlayStation.*|Xbox.*|MacBook.*|iPhone.*|iPad.*|iMac.*|'
+                         r'Pixel ?\d.*|Galaxy.*|Linux.*|Android.*|Switch ?\d|ChatGPT|DeepMind|SpaceX|MacOS.*|ChromeOS|'
+                         r'WordPress|JavaScript|TypeScript|PowerShell|PlayStation|LinkedIn|CES ?\d*|Computex.*)$', re.I)
+OFFMAP_MAX, OFFMAP_NEW_DAYS, OFFMAP_BACK_DAYS = 4, 7, 14
+
+
+def offmap(pool, older, covered):
+    """Names the rest of the page does not cover: new this week (first seen in ANY fetched headline, kept or dropped) and
+    named by 2+ independent sources. Names already shown here keep coming back while they are still in 2+ sources
+    (up to 14 days after they were last shown). -> (rows, days of history before today)."""
+    hist_f = os.path.join(DATA, 'offmap.json')
+    if os.path.exists(hist_f):
+        hist = json.load(open(hist_f))
+    else:                                               # first run: older headlines in the fetch become the baseline
+        hist = {'names': {}, 'since': str(TODAY)}
+        for i in older:
+            d = i['when'].date().isoformat() if i['when'] else str(TODAY - dt.timedelta(days=30))
+            for m in NAME_RX.finditer(i['title']):
+                k = norm(m.group(0))
+                if len(k) > 2:
+                    r = hist['names'].setdefault(k, {'term': m.group(0), 'first': d, 'last': d})
+                    r['first'], r['last'] = min(r['first'], d), max(r['last'], d)
+        tf = os.path.join(DATA, 'terms-history.json')
+        for d, terms in (json.load(open(tf)).items() if os.path.exists(tf) else []):
+            for k in terms:
+                r = hist['names'].setdefault(k, {'term': k, 'first': d, 'last': d})
+                r['first'], r['last'] = min(r['first'], d), max(r['last'], d)
+    names = hist['names']
+    counts = {}
+    for i in pool:
+        t = i['title']
+        if i['kind'] in ('hf', 'release', 'commits') or PENALTY.search(t):
+            continue
+        if CLOSED.search(t) and not OPEN_WORD.search(t):
+            continue
+        if i['kind'] == 'forum' and HELP.search(t) and i.get('points', 0) < 50:
+            continue
+        for m in NAME_RX.finditer(t):
+            term = m.group(0).strip(' .-')
+            k = norm(term)
+            if len(k) < 3 or TERM_STOP.match(term) or OFFMAP_STOP.match(term) or CLOSED.search(term):
+                continue
+            c = counts.setdefault(k, {'term': term, 'items': [], 'titles': set()})
+            tk = ' '.join(sorted(words(t)))
+            if tk not in c['titles']:                   # the same headline syndicated twice counts once
+                c['titles'].add(tk)
+                c['items'].append(i)
+    today = str(TODAY)
+    past_days = (TODAY - dt.date.fromisoformat(hist.get('since', today))).days
+    rows = []
+    for k, c in counts.items():
+        r = names.get(k)
+        first = r['first'] if r else today
+        srcs = {x['source'] for x in c['items'] if not AGGREGATOR.search(x['source'])}
+        shown = (r or {}).get('shown', [])
+        new = (TODAY - dt.date.fromisoformat(first)).days < OFFMAP_NEW_DAYS
+        back = bool(shown) and (TODAY - dt.date.fromisoformat(shown[-1])).days <= OFFMAP_BACK_DAYS
+        if len(srcs) < 2 or not (new or back):
+            continue
+        if any(same_name({k}, {cv}) or k == cv for cv in covered):
+            continue                                    # the page already has it
+        blob = ' '.join(f"{x['title']} {x['text'][:600]}" for x in c['items'])
+        if not AI_GATE.search(blob):
+            continue                                    # still has to touch AI or AI hardware somewhere
+        days = sorted(set(shown + [today]))
+        rows.append({'key': k, 'term': c['term'], 'n': len(srcs), 'first': first, 'days': len(days),
+                     'items': sorted(c['items'], key=lambda x: (AGGREGATOR.search(x['source']) is not None,
+                                                                 x['source'] not in PRIMARY))[:3],
+                     'srcs': sorted(srcs)})
+    rows.sort(key=lambda r: (-r['n'], -r['days'], r['term']))
+    rows = rows[:OFFMAP_MAX]
+    for k, c in counts.items():                         # remember every name seen today, kept story or not
+        r = names.setdefault(k, {'term': c['term'], 'first': today, 'last': today})
+        r['last'] = today
+    for r in rows:
+        sh = names[r['key']].setdefault('shown', [])
+        if today not in sh:
+            sh.append(today)
+    cut = str(TODAY - dt.timedelta(days=120))
+    hist['names'] = {k: v for k, v in names.items() if v['last'] >= cut}
+    if SAVE:
+        json.dump(hist, open(hist_f, 'w'))
+    return rows, past_days
+
+
+def render_offmap(rows, past_days):
+    if not rows:
+        return ''
+    sub = ('new names in 2+ sources whose stories fit none of the sections below' if past_days >= OFFMAP_NEW_DAYS else
+           f'new names in 2+ sources the sections below miss (history started {past_days} day{"s" * (past_days != 1)} ago, '
+           'so some older names may still show)')
+    out = [f'<h2>Off the map<small>{e(sub)}</small></h2><div class="offmap">']
+    for r in rows:
+        badge = ('<span class="hit">new</span>' if r['days'] == 1 else
+                 f'<span class="hit">back, day {r["days"]}</span>')
+        links = ''.join(f'<a class="ex" href="{e(x["url"])}">{e(x["title"][:110])} <span class="muted">· {e(x["source"])}</span></a>'
+                        for x in r['items'])
+        out.append(f'<div class="om"><b>{e(r["term"])}</b> {badge} <span class="muted">{r["n"]} sources</span>{links}</div>')
+    out.append('</div>')
+    return '\n'.join(out)
+
+
 # ---------------------------------------------------------------- the model's one sentence
 LLM = None
 
@@ -764,6 +868,8 @@ h2 small{font:400 .75rem system-ui;color:var(--mut);margin-left:8px}
 .multi{background:var(--acc);color:var(--bg);font-weight:700}
 .top .item .t{font-size:1.08rem}
 .terms{display:flex;flex-wrap:wrap;gap:8px} .term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;max-width:100%}
+.offmap{border-left:3px solid #7c3aed;padding:2px 0 2px 12px} .om{margin:0 0 10px;font-size:.9rem}
+.om .ex{display:block;color:var(--fg,inherit);font-size:.83rem;margin-left:4px;overflow-wrap:anywhere}
 .term b{font-size:.95rem} .term .ex{color:var(--mut);display:block;font-size:.78rem}
 .eng{font-size:.88rem;margin:4px 0} .eng li{margin:2px 0} .eng .k{color:var(--mut);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 table{border-collapse:collapse;width:100%;font-size:.85rem} td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
@@ -858,7 +964,7 @@ def ebay_sold(words):
     return 'https://www.ebay.com/sch/i.html?' + urllib.parse.urlencode({'_nkw': words, 'LH_Sold': 1, 'LH_Complete': 1})
 
 
-def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status, radar=()):
+def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status, radar=(), om=((), 0)):
     when = dt.datetime.now().strftime('%a %b %-d, %Y · %-I:%M %p').upper()
     parts = [f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -881,6 +987,7 @@ def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, 
             badge = ' · <span class="hit">new</span>' if t['new'] else (f' · usually {t["base"]}/day' if npast else '')
             parts.append(f'<div class="term"><b>{e(t["term"])}</b> {t["n"]} stories{badge}{ex}</div>')
         parts.append('</div>')
+    parts.append(render_offmap(*om))
     for cat, (title, _) in CATS.items():
         gs = sections.get(cat, [])
         if gs:
@@ -939,7 +1046,9 @@ quantization, used prices, unlocks, open weights...); points off for stock price
 closed models (GPT, Claude, Gemini...) unless it involves open ones, people asking for help, and stories whose weights look API-only.
 Rewrite sites rank below the original source. The same thing reported by several sources becomes one story with a
 <span class="chip multi">N sources</span> badge - often the first sign the community is moving in a new direction. "Rising today"
-lists names mentioned far more than usual.</p>
+lists names mentioned far more than usual. <b>Off the map</b> is the safety net for the unexpected: a name first seen this week
+in any headline the script read - including the stories the rules above threw out - that two or more independent sources
+mention, and that the rest of the page doesn't already cover. If it keeps showing up it stays, marked "back, day N".</p>
 <p><b>Grey-bordered boxes are facts read by the script</b>, never by the AI: parameters, license, context and whether a GGUF exists
 (from Hugging Face), and sizes, speeds and prices printed in the story. "Q4 ≈ N GB" is a rough guide (4.5 bits per weight) to the
 memory a model needs; "already on your box" means it is in this laptop's model list.</p>
@@ -1046,11 +1155,13 @@ def run(a):
     if SAVE and not a.cached:
         hwradar.popup(radar, fresh)
     cutoff = NOW - dt.timedelta(hours=WINDOW_H)
+    older = [i for i in items if i['kind'] != 'hf' and i['when'] and i['when'] < cutoff]
     items = [i for i in items if i['kind'] == 'hf' or (i['when'] and i['when'] >= cutoff) or (not i['when'] and i['kind'] == 'forum')]
     for i in items:
         i['text'] = tidy(i['text'])
         i['score'], i['cat'] = score(i)
     dig = engine_digest(items)
+    pool = list(items)                                  # everything in the window, dropped stories included (Off the map)
     items = [i for i in items if i['cat'] != 'drop' and i['kind'] not in ('release', 'commits')
              and i['score'] >= 3.5 and i['url'].startswith('http')]
     # stories already shown on an earlier day are skipped unless they gained a lot of attention
@@ -1124,6 +1235,11 @@ def run(a):
             except Exception:
                 pass
     terms, npast = rising(items)
+    covered = ({k for g in shown for k in g['ents']} | {norm(t['term']) for t in terms}
+               | {norm(m.group(0)) for g in shown for x in g['items'] for m in NAME_RX.finditer(x['title'])}
+               | set(mine))                            # models already on this laptop are not news to you
+    om = offmap(pool, older, covered)
+    log(f'off the map: {len(om[0])} names' + (': ' + ', '.join(f"{r['term']} ({r['n']})" for r in om[0]) if om[0] else ''))
     watch_hits, watch_last = watch(items, cards)
     warn = ''
     if len(fails) > len(FEEDS) // 2:
@@ -1132,7 +1248,7 @@ def run(a):
               'sources': ', '.join(ok),
               'counts': f'{len(shown)} stories shown of {len(groups)} kept from {len(ok)} sources'
                         + (f'; did not answer: {", ".join(fails)}' if fails else '') + '.'}
-    page = build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status, radar)
+    page = build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status, radar, om)
     if SAVE:
         for g in shown:
             for x in g['items']:
