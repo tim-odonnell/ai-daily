@@ -81,38 +81,50 @@ HN_QUERIES = ['llama.cpp', 'gguf', 'open weights', 'open-weight', 'local llm', '
               'inference', 'llm', 'tts', 'whisper']
 
 # ---------------------------------------------------------------- scoring rules
-CATS = {  # category: (title, [(regex, weight)])
+CATS = {  # category: (title, [(regex, weight)])   order = page order
     'hardware': ('Hardware & prices', [
-        (r'\bvram\b|\bhbm\d?\b|\bgpu\b|graphics card|\bnpu\b', 1.5), (r'used (gpu|card|price)|ebay|second-?hand|refurb', 2.5),
+        (r'\bvram\b|\bhbm\d?\b|\bgpu\b|graphics card|\bnpu\b', 1.5), (r'used (gpus?|cards?|prices?)|ebay|second-?hand|refurb', 2.5),
         (r'unlock|bios|vbios|flash(ed|ing)? |mod(ded)?\b|memory (mod|upgrade|expan)|\d\d ?gb (mod|version)', 2),
         (r'unified memory|mini ?pc|strix halo|dgx spark|mac studio|\bram\b|lpddr|ddr5|dram', 1.5),
         (r'price (drop|cut|spike|hike|surge)|prices (fall|rise|climb|soar|jump)|cheap|budget|affordable|under \$\d', 2),
-        (r'\b(mi50|mi60|mi100|p40|p100|v100|3090|cmp|arc pro|b60|r9700|7900 ?xtx)\b', 2.5)]),
+        (r'\b(mi50|mi60|mi100|p40|p100|v100|3090|cmp|arc pro|b60|b65|b70|r9700|7900 ?xtx)\b', 2.5)]),
     'runtime': ('Runs on your box (engines & speed-ups)', [
-        (r'llama\.?cpp|ik_llama|\bgguf\b|\bggml\b|llama-swap|\bmlx\b|\bvllm\b|sglang|ollama|lm studio|koboldcpp|exllama', 3),
+        (r'llama\.?cpp|ik_llama|\bgguf\b|\bggml\b|llama-swap|\bmlx\b|\bvllm\b|sglang|ollama|lm studio|koboldcpp|exllama|libosmos', 3),
         (r'quantiz|\bq[2-8]_|\biq[1-4]|\bbit(net)?\b|1\.58|\bqat\b|mxfp4|\bnvfp4\b|\bfp8\b|unsloth', 2),
         (r'kv[ -]?cache|speculative|\bmtp\b|draft model|flash attention|offload|moe .{0,15}cpu|\bvulkan\b|rocm|sycl|openvino|\bavx', 2),
         (r'tokens?/s|tok/s|\bt/s\b|tokens per second|prefill|decode speed|faster inference|speed-?up', 2),
         (r'\bcpu\b|laptop|raspberry|edge device|on-device|consumer (gpu|hardware)|single gpu|\d+ ?gb (vram|ram)', 1.5)]),
     'models': ('New open models', [
         (r'open[- ]weights?|open[- ]source (llm|model)|weights (are )?(out|released|available)|apache[- ]2|\bmit licen', 3),
-        (r'\b(qwen|deepseek|gemma|llama ?\d|mistral|magistral|devstral|glm|kimi|minimax|phi-?\d|olmo|granite|nemotron|gpt-oss|inkling|smollm|lfm|hermes|ernie|hunyuan|seed-oss|falcon|command ?a)\b', 2),
-        (r'\b\d{1,4}(\.\d)?b\b|\ba\d{1,2}b\b|\bmoe\b|mixture of experts', 1.5),
+        (r'\b(qwen|deepseek|gemma|llama ?\d|mistral|magistral|devstral|glm|kimi|minimax|phi-?\d|olmo|granite|nemotron|gpt-oss|inkling|smollm|lfm|hermes|ernie|hunyuan|seed-oss|falcon|command ?a|minicpm|nanbeige|zaya)\b', 2),
+        (r'\b\d{1,4}(\.\d)?b\b|\ba\d{1,2}(\.\d)?b\b|\bmoe\b|mixture of experts', 1.5),
         (r'benchmark|sota|state of the art|leaderboard|beats|outperform|tops|rivals|matches (gpt|claude|gemini)', 1.5),
         (r'releas|launch|unveil|introduc|now available|drops', 1)]),
     'media': ('Image · video · audio', [
         (r'text-to-(video|image|speech|audio|music)|image-to-video|video (generation|model)|image (generation|model|edit)', 3),
         (r'\b(ltx|wan ?\d|hunyuan ?video|flux|stable diffusion|sdxl|z-image|qwen-image|hidream|comfyui|framepack|cosmos|mochi|ideogram|vidu)\b', 2.5),
-        (r'\btts\b|speech|voice|whisper|transcri|parakeet|kokoro|music|audio|sound', 2),
+        (r'\btts\b|speech|voice|whisper|transcri|parakeet|kokoro|music|audio', 2),
         (r'\blora\b|upscal|inpaint|controlnet|diffusion', 1.5)]),
     'security': ('Security & trust', [
         (r'vulnerab|\bcve-|exploit|breach|malicious|malware|backdoor|supply[- ]chain|poison|exposed (server|instance)|data leak|leaked', 3.5),
         (r'prompt injection|jailbreak|rce\b|remote code|pickle|sandbox escape', 2),
-        (r'licen[cs]e change|pulled|taken down|removed from hugging face|banned', 2)]),
+        (r'pulled|taken down|removed from hugging face', 2)]),
+    'policy': ('Policy & licenses', [
+        (r'\b(bills?|act|law|legislat\w*|regulat\w*|bans?|banned|congress|senate|house|government|govt|white house|ai act|export control\w*|kyc|executive order|lawmakers?)\b', 3),
+        (r'licen[cs]e (change|terms)|relicens\w*|non-commercial|open[- ]weights?|open[- ]source (ai|models?)', 2)]),
     'adoption': ('Open models at work', [
-        (r'(used|uses|using|switched to|moved to|replaced .{0,30} with|deploy(s|ed)?|runs?) .{0,40}(open[- ]weights?|open[- ]source|qwen|deepseek|glm|gemma|llama|mistral|kimi|gpt-oss)', 3),
+        (r'(used|uses|using|switched to|moves? to|moved to|replaced .{0,30} with|deploy(s|ed)?|adopt(s|ed)?|built on|powered by|chose|picks?) .{0,40}(open[- ]weights?|open[- ]source (model|llm)s?|qwen|deepseek|glm|gemma|llama|mistral|kimi|gpt-oss)', 3),
         (r'in production|case study|self-host|on-?prem|sovereign|saved? \$|cut (costs|bill)|instead of (gpt|claude|openai)', 2),
         (r'defen[cd]|incident response|security team|detect(ed|ion)', 1)]),
+}
+# a story only counts for these sections if its own words pass the gate
+GATES = {
+    'security': re.compile(r'ollama|llama\.?cpp|hugging ?face|gguf|safetensors|pickle|comfyui|lm studio|vllm|self-host|'
+                           r'open[- ]weights?|open[- ]source (ai )?models?|model (files?|weights|hub)|local (llm|model)s?|'
+                           r'exposed (server|instance)', re.I),
+    'policy': re.compile(r'open[- ]weights?|open[- ]source (ai|llm|models?)|open (llm|model)s|hugging ?face|model weights|'
+                         r'licen[cs]e (change|terms)|relicens', re.I),
+    'adoption': None,                                   # adoption must match its first rule in the HEADLINE (checked in score)
 }
 AI_GATE = re.compile(r'\b(ai|llm|llms|model|models|gpt|inference|neural|diffusion|transformer|agent|gguf|vram|gpu|'
                      r'hugging ?face|llama|qwen|gemma|deepseek|mistral|ollama|comfyui|whisper|tts|npu|weights)\b', re.I)
@@ -121,9 +133,30 @@ LOCAL_BOOST = re.compile(r'\blocal(ly)?\b|run (it )?(yourself|at home)|consumer|
 PENALTY = re.compile(r'\bstocks?\b|\bshares?\b(?! (weights|code|the))|earnings|revenue|valuation|\bipo\b|market cap|'
                      r'nasdaq|investors?|analysts? (say|expect)|price target|funding round|raises \$|series [a-e]\b|'
                      r'\$\d+(\.\d+)? ?(billion|trillion|bn)\b|lifetime plan|coupon|sponsored|% off|webinar', re.I)
+# closed models: a story about them is dropped unless it is also about open models (or policy)
+CLOSED = re.compile(r'\b(gpt-?\d[\w.]*|chatgpt|claude|gemini|grok|copilot|o\d-(mini|pro)|sora|veo ?\d|midjourney|'
+                    r'fable|opus|sonnet|haiku)\b', re.I)
+OPEN_WORD = re.compile(r'open[- ]weights?|open[- ]source|gguf|\blocal|hugging ?face|llama\.?cpp|ollama|\b(qwen|deepseek|'
+                       r'gemma|mistral|glm|kimi|gpt-oss|inkling|llama)\b', re.I)
+# people asking for help are not news (unless the thread got real attention)
+HELP = re.compile(r'\?\s*$|\bhelp\b|recommendations?\b|advice|which (gpu|model|card|one)|should i\b|newbie|beginner|'
+                  r'looking for|question|anyone (tried|know)|eli5|how do i\b', re.I)
+# weights released? (models / media stories)
+OPEN_W = re.compile(r'open[- ]weights?|weights (are |were )?(out|released|available|on hugging)|huggingface\.co/|'
+                    r'hugging ?face|\bgguf\b|safetensors|apache[- ]2|\bmit licen|open[- ]sourced?\b', re.I)
+API_ONLY = re.compile(r'\bapi\b|pricing|waitlist|subscription|credits|per (task|token|minute|second)|paid plan|'
+                      r'closed[- ]source|proprietary|\bsaas\b', re.I)
+PRIMARY = {'Hugging Face blog', 'Simon Willison', 'Qwen blog', 'Phoronix', 'ServeTheHome', 'STH deals forum',
+           'Level1Techs forum', 'Hacker News', 'Hugging Face trending', 'TechPowerUp', 'Lobsters', "Tom's Hardware",
+           'The Register', 'Ars Technica', 'VentureBeat', 'The Verge', 'TechCrunch', 'Wired', 'IEEE Spectrum',
+           'MarkTechPost', 'Hackaday', 'AnandTech', 'Notebookcheck', 'GIGAZINE', 'Reuters', 'AP News', 'Bloomberg'}
+AGGREGATOR = re.compile(r'lavx|opentools|explainx|geeky ?gadgets|dealroom|biggo|medium|analytics ?insight|\bts2\b|'
+                        r'blockchain|coin|crypto|benzinga|yahoo|investing|motley|seeking ?alpha|marketbeat|finance|'
+                        r'stocktitan|globenewswire|prnewswire|business ?wire|newsbreak|msn|aitoolhunt|aibase|'
+                        r'techbullion|digitaljournal|ai ?news ?hub|substack|blogspot|linkedin', re.I)
 STOP = set('the a an of in to and for on at by from with that this was were is are be as its it than more less new how '
            'why what your you we our can now just into over after about via vs not has have will -'.split())
-
+RELEASE_W = re.compile(r'releas|launch|unveil|introduc|now available|open[- ]weights?|open[- ]sourc|drops|debuts?', re.I)
 
 # ---------------------------------------------------------------- fetching
 def get(url, timeout=25, limit=4_000_000):
@@ -229,31 +262,27 @@ def fetch_hn():
 
 
 def fetch_hf():
-    """Trending models: report the ones new to the top 40 since the last run (and made in the last 45 days)."""
+    """Trending models. 'New' = first seen in the top 40 today (date kept per model) and made in the last 10 days."""
     try:
         models = json.loads(get('https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=40'))
     except Exception as e:
         return 'HF trending', [], f'{type(e).__name__}: {str(e)[:120]}'
     snap_f = os.path.join(DATA, 'hf-trending.json')
     prev = json.load(open(snap_f)) if os.path.exists(snap_f) else {}
-    ever = set(prev.get('ever', []))
+    first = prev.get('first_seen') or {m: prev.get('date', str(TODAY)) for m in prev.get('ever', [])}
     out = []
     for rank, m in enumerate(models, 1):
         mid = m['id']
+        first.setdefault(mid, str(TODAY))
         made = parse_date(m.get('createdAt'))
-        fresh = made and (NOW - made).days <= 45
-        new_here = mid not in ever
+        fresh = bool(made and (NOW - made).days <= 10)
         out.append({'title': mid, 'url': f'https://huggingface.co/{mid}', 'source': 'Hugging Face trending',
                     'kind': 'hf', 'feed': 'HF', 'when': made, 'text': '', 'points': 0, 'likes': m.get('likes', 0),
                     'downloads': m.get('downloads', 0), 'pipeline': m.get('pipeline_tag') or '', 'rank': rank,
-                    'new_on_list': new_here and bool(fresh), 'fresh': bool(fresh)})
-    ever |= {m['id'] for m in models}
+                    'new_on_list': fresh and first[mid] == str(TODAY), 'fresh': fresh})
     if SAVE:
-        json.dump({'date': str(TODAY), 'top': [m['id'] for m in models], 'ever': sorted(ever)[-3000:]},
-              open(snap_f, 'w'), indent=0)
-    if not prev:                                        # first run: nothing to compare with - treat fresh ones as new
-        for i in out:
-            i['new_on_list'] = i['fresh'] and i['rank'] <= 20
+        keep = dict(sorted(first.items(), key=lambda kv: kv[1])[-3000:])
+        json.dump({'date': str(TODAY), 'top': [m['id'] for m in models], 'first_seen': keep}, open(snap_f, 'w'), indent=0)
     return 'HF trending', out, None
 
 
@@ -283,61 +312,283 @@ def page_text(url):
 
 
 # ---------------------------------------------------------------- scoring
-def words(t, hf=False):
-    if hf:
-        t = re.sub(r'^[^/]+/', '', t)                    # org name doesn't matter
-        return {w for w in re.split(r'[-_/. ]+', t.lower()) if w and w not in ('gguf', 'it', 'instruct', 'mlx', 'awq', 'fp8')}
+def words(t):
     return {w for w in re.findall(r'[a-z0-9][a-z0-9.+-]*', t.lower()) if w not in STOP and len(w) > 1}
 
 
 def score(i):
-    blob = f'{i["title"]} {i["title"]} {i["text"][:1200]}'      # title counts double
-    if i['kind'] not in ('release', 'commits', 'hf') and not AI_GATE.search(blob):
-        return 0, None, {}
-    per = {}
-    for cat, (_, rules) in CATS.items():
-        per[cat] = sum(w for rx, w in rules if re.search(rx, blob, re.I))
-    if per['security'] < 3.5:                           # only a real security word makes it a security story
+    """-> (score, category). Category 'drop' = not for this page."""
+    title, text = i['title'], i['text'][:1200]
+    blob = f'{title} {title} {text}'                    # title counts double
+    if i['kind'] not in ('hf',) and not AI_GATE.search(blob):
+        return 0, 'drop'
+    if i['kind'] == 'forum' and HELP.search(title) and i.get('points', 0) < 50:
+        return 0, 'drop'
+    per = {cat: sum(w for rx, w in rules if re.search(rx, blob, re.I)) for cat, (_, rules) in CATS.items()}
+    for cat, gate in GATES.items():
+        if gate is not None and not gate.search(f'{title} {text[:400]}'):
+            per[cat] = 0
+    if per['security'] < 3.5:                           # a real security word, not just 'patch' or 'detect'
         per['security'] = 0
+    if per['policy'] < 3:
+        per['policy'] = 0
+    if per['hardware'] < 3.5:
+        per['hardware'] = 0
+    if not re.search(CATS['adoption'][1][0][0], title, re.I):
+        per['adoption'] = 0
     cat = max(per, key=per.get)
-    if i['kind'] in ('release', 'commits'):
-        cat = 'media' if i['feed'] == 'ComfyUI' else 'runtime'
+    if per[cat] <= 0 and i['kind'] not in ('hf', 'release', 'commits'):
+        return 0, 'drop'                                # fits no section of this page
+    if CLOSED.search(title) and not OPEN_WORD.search(title) and cat != 'policy':
+        return 0, 'drop'                                # closed-model news (pricing, launches): not this page
     s = per[cat] + 0.35 * sum(v for k, v in per.items() if k != cat)
     if LOCAL_BOOST.search(blob):
         s += 1.5
-    pen = len(PENALTY.findall(i['title'])) * 3 + len(PENALTY.findall(i['text'][:600]))
-    s -= pen
+    s -= len(PENALTY.findall(title)) * 3 + len(PENALTY.findall(text[:600]))
     s += math.log10(1 + i.get('points', 0)) * 1.5 + math.log10(1 + i.get('comments', 0)) * 0.7
+    if i['source'] in PRIMARY or i['kind'] in ('hf', 'release', 'commits'):
+        s += 1
+    elif AGGREGATOR.search(i['source']):
+        s -= 2.5
+    if i['source'] not in PRIMARY and re.search(r'\bexplain|what is|guide to|how to|beginner|everything you need', title, re.I):
+        s -= 2
     if i['kind'] == 'hf':
-        cat = 'media' if re.search(r'^(text-to-(image|video|speech|audio)|image-to-(image|video)|.*speech.*|audio.*|video.*)$', i['pipeline']) else 'models'
-        s = (6 if i['new_on_list'] else 0) + max(0, 4 - i['rank'] / 10) + math.log10(1 + i['likes'])
+        cat = 'media' if re.search(r'^(text-to-(image|video|speech|audio)|image-to-(image|video)|.*speech.*|audio.*|video.*)$',
+                                   i['pipeline']) else 'models'
+        s = (7 if i['new_on_list'] else 0) + max(0, 4 - i['rank'] / 10) + math.log10(1 + i['likes'])
         if not i['new_on_list']:
-            s = min(s, 3)                                   # already reported: don't keep it on top
-    if i['kind'] == 'commits':
-        s = min(s, 6)                                       # one ik commit shouldn't beat the news
-    return round(s, 2), cat, per
+            s = min(s, 3)                               # already reported: only comes back through other stories
+    return round(s, 2), cat
+
+
+# ---------------------------------------------------------------- grouping by name
+NAME_RX = re.compile(r'\b([A-Z][A-Za-z]{1,14}(?:[- .]?\d[\w.]*)(?:-[A-Za-z0-9.]+)*|[A-Z][a-z]+[A-Z][A-Za-z]+|'
+                     r'llama\.cpp|ik_llama|GGUF|MLX|vLLM|ComfyUI|LoRA|MoE|MTP|QAT|NPU|HBM\d?|VRAM)\b')
+TERM_STOP = re.compile(r'^(AI|CEO|US|UK|EU|PC|GB|TB|Q[1-4]|COVID|H\d|HN|RTX|AMD|Intel|NVIDIA|Apple|Google|Show|Ask|'
+                       r'Windows ?\d+|iOS ?\d+|Linux ?\d|Part ?\d|Day ?\d|Top ?\d+|v\d.*|b\d+|20\d\d.*|\d.*|PCIe.*|DDR\d.*|'
+                       r'USB.*|Wi-?Fi.*|M\.2|Gen ?\d|Series ?\w|Model ?\d|Version ?\d|Mini ?\d|Pro ?\d)$', re.I)
+
+
+def norm(t):
+    return re.sub(r'[^a-z0-9]', '', t.lower())
+
+
+def entities(i):
+    """Distinctive names in a headline (with a digit, e.g. Ideogram 4.6, Qwen4-35B-A3B, FLUX 3.1), normalised."""
+    t = i['title']
+    if i['kind'] == 'hf':
+        t = t.split('/', 1)[-1].replace('-', ' ')
+        t = re.sub(r'\b(GGUF|it|Instruct|dev|Comfy|abliterated|Uncensored|MLX|AWQ|FP8|UD)\b', '', t, flags=re.I)
+    out = set()
+    if i['kind'] == 'hf':
+        full = norm(t)
+        if len(full) >= 6 and re.search(r'\d', full):
+            out.add(full)
+    for m in NAME_RX.finditer(t):
+        n = norm(m.group(0))
+        if len(n) >= 5 and re.search(r'\d', n) and not TERM_STOP.match(m.group(0)):
+            out.add(n)
+    if i.get('cat') == 'policy':
+        out.add('#open-weight-policy')                  # all open-weight bills/bans that night = one story
+    return out
+
+
+def same_name(a, b):
+    return any(x == y or (x.startswith(y) or y.startswith(x)) and min(len(x), len(y)) >= 6 for x in a for y in b)
+
+
+def lead_key(i):
+    return ((2 if i['kind'] == 'hf' else 0) + (1 if i['source'] in PRIMARY else 0)
+            - (2 if AGGREGATOR.search(i['source']) else 0) + min(len(i['text']), 1500) / 1500)
 
 
 def cluster(items):
-    """Group the same story from several sources (title word overlap). Returns list of groups, best item first."""
+    """One story per thing: same URL, same headline words, or the same distinctive name in the same section
+    (an HF model page also absorbs news headlines that announce it)."""
     groups = []
     for i in sorted(items, key=lambda x: -x['score']):
-        hf = i['kind'] == 'hf'
-        w = words(i['title'], hf)
+        w, ents = words(i['title']), entities(i)
         for g in groups:
-            if hf and g['lead']['kind'] == 'hf' and w and (w <= g['words'] or g['words'] <= w or len(w & g['words']) >= 3):
-                g['also'].append(i)
+            L = g['items'][0]
+            if g['url'] == i['url'] or (i['kind'] != 'hf' and L['kind'] != 'hf' and len(w) >= 4
+                                         and len(w & g['words']) / max(1, len(w | g['words'])) >= 0.5):
                 break
-            if g['url'] == i['url'] or (not hf and len(w) >= 4 and len(w & g['words']) / max(1, len(w | g['words'])) >= 0.5):
-                g['also'].append(i)
-                break
+            if ents and same_name(ents, g['ents']):
+                hf_pair = 'hf' in (i['kind'], L['kind'])
+                if (i['cat'] == g['cat'] and not hf_pair) or (hf_pair and (i['kind'] == 'hf' or RELEASE_W.search(i['title']))) \
+                        or (i['kind'] == 'hf' and L['kind'] == 'hf'):
+                    break
         else:
-            groups.append({'url': i['url'], 'words': w, 'lead': i, 'also': []})
+            groups.append({'url': i['url'], 'words': w, 'ents': set(ents), 'cat': i['cat'], 'items': [i]})
+            continue
+        g['items'].append(i)
+        g['ents'] |= ents
     for g in groups:
-        srcs = {g['lead']['source']} | {a['source'] for a in g['also']}
+        its = g['items']
+        g['lead'] = max(its, key=lead_key)
+        g['also'] = [x for x in its if x is not g['lead']]
+        news = [x for x in its if x['kind'] != 'hf']
+        best_news = max(news, key=lambda x: (x['source'] in PRIMARY, -bool(AGGREGATOR.search(x['source'])), len(x['text']))) if news else None
+        g['headline'] = best_news if (g['lead']['kind'] == 'hf' and best_news) else g['lead']
+        srcs = {x['source'] for x in its if x['kind'] != 'hf'} | ({'Hugging Face'} if any(x['kind'] == 'hf' for x in its) else set())
         g['nsrc'] = len(srcs)
-        g['score'] = g['lead']['score'] + 1.5 * (len(srcs) - 1)
+        weight = sum(0.5 if AGGREGATOR.search(s) else 1 for s in srcs)
+        g['score'] = max(x['score'] for x in its) + 1.5 * max(0, weight - 1)
+        g['cat'] = g['lead']['cat'] if g['lead']['kind'] != 'hf' else g['cat']
+        g['weights'] = weights_status(g)
     return sorted(groups, key=lambda g: -g['score'])
+
+
+def weights_status(g):
+    if any(x['kind'] == 'hf' for x in g['items']):
+        return 'open'
+    blob = ' '.join(f'{x["title"]} {x["text"][:800]}' for x in g['items'])
+    if OPEN_W.search(blob):
+        return 'open'
+    return 'api' if API_ONLY.search(blob) else 'unknown'
+
+
+# ---------------------------------------------------------------- facts the script reads (never the model)
+TRUSTED_GGUF = ('unsloth', 'bartowski', 'ggml-org', 'lmstudio-community', 'mradermacher', 'Qwen', 'google', 'mistralai')
+
+
+def local_models():
+    names = set()
+    try:
+        for line in open(os.path.join(HOME, '.local/share/ai-services/llama-swap/config.yaml')):
+            m = re.match(r'^  ([a-z0-9][a-z0-9.-]*):\s*$', line)
+            if m:
+                names.add(norm(re.sub(r'-(think|nothink|fast|google|huihui|unsloth|munimonitor|ista|hauhaucs).*$', '', m.group(1))))
+    except Exception:
+        pass
+    try:
+        names |= {norm(re.sub(r'-(unsloth|ista|hauhaucs).*$', '', d)) for d in os.listdir(os.path.join(HOME, 'ubu/models'))}
+    except Exception:
+        pass
+    return {n for n in names if len(n) >= 6 and re.search(r'\d', n)}
+
+
+def hf_facts(mid):
+    f = {}
+    try:
+        d = json.loads(get(f'https://huggingface.co/api/models/{mid}?expand%5B%5D=safetensors&expand%5B%5D=cardData'
+                           f'&expand%5B%5D=tags&expand%5B%5D=gguf', timeout=20))
+    except Exception:
+        return f
+    params = (d.get('safetensors') or {}).get('total') or (d.get('gguf') or {}).get('total')
+    if params:
+        f['params'] = params / 1e9
+    name = mid.split('/')[-1]
+    m = re.search(r'[-_]A(\d+(?:\.\d+)?)B\b', name, re.I)
+    if m:
+        f['active'] = float(m.group(1))
+    lic = (d.get('cardData') or {}).get('license') or next((t[8:] for t in d.get('tags', []) if t.startswith('license:')), '')
+    if lic:
+        f['license'] = lic
+    ctx = (d.get('gguf') or {}).get('context_length')
+    if ctx:
+        f['ctx'] = ctx
+    tags = d.get('tags', [])
+    if 'gguf' in tags:
+        f['gguf'] = mid
+    else:
+        base = re.sub(r'[-_](GGUF|it|Instruct)$', '', name, flags=re.I)
+        try:
+            hits = json.loads(get('https://huggingface.co/api/models?' + urllib.parse.urlencode(
+                {'search': base, 'filter': 'gguf', 'sort': 'downloads', 'direction': -1, 'limit': 20}), timeout=20))
+            good = [h['id'] for h in hits if h['id'].split('/')[0] in TRUSTED_GGUF + (mid.split('/')[0],)]
+            if good:
+                f['gguf'] = good[0]
+            elif hits:
+                f['gguf_other'] = len(hits)
+        except Exception:
+            pass
+    return f
+
+
+def fit_note(params, active=None, media=False):
+    """Rough size guide, labelled as such on the page. LLMs: Q4 file (4.5 bits/weight) and what box it needs.
+    MoE: the active size sets the speed and llama.cpp can stream experts from RAM/SSD, so no hard 'needs' line.
+    Image/video/audio models usually run at 16-bit: give that size."""
+    if media:
+        return f'16-bit ≈ {params * 2:.0f} GB'
+    q4 = params * 0.5625
+    if active:
+        return f'Q4 ≈ {q4:.0f} GB · MoE, {active:g}B active: CPU-friendly speed'
+    if q4 + 2.5 <= 13:
+        where = 'fits a 16 GB PC on CPU'
+    elif q4 + 2 <= 22:
+        where = 'needs a 24 GB GPU or 32 GB RAM'
+    elif q4 + 4 <= 60:
+        where = 'needs 64 GB RAM / unified memory'
+    else:
+        where = 'needs 128 GB+'
+    return f'Q4 ≈ {q4:.0f} GB · {where}'
+
+
+FACT_RX = [re.compile(r'\b\d{1,3}(?:\.\d)? ?GB\b(?: (?:of )?(?:VRAM|RAM|HBM\d?|memory|unified memory|GDDR\d\w?))?', re.I),
+           re.compile(r'\b\d{1,4}(?:\.\d+)? ?(?:t/s|tok/s|tokens/s|tokens per second)', re.I),
+           re.compile(r'\$\d[\d,]*(?:\.\d\d)?(?! ?(?:billion|million|bn|m)\b)'),
+           re.compile(r'\b\d{1,4}(?:\.\d)?B(?= (?:params|parameters|model|MoE))|\bA\d{1,2}(?:\.\d)?B\b'),
+           re.compile(r'\b\d{1,3}(?:\.\d)?x (?:faster|speed-?up|less memory|smaller)', re.I)]
+
+
+def text_facts(g):
+    """Sizes, speeds, prices printed in the story. Bare 'N GB' counts only in a headline; in body text it needs a word
+    saying what it is (VRAM, RAM, memory...). Duplicates folded; at most 4."""
+    out, keys = [], set()
+    have_active = bool(g.get('facts', {}).get('active'))
+    for x in [g['headline']] + g['items']:
+        for part, is_title in ((x['title'], True), (x['text'][:1500], False)):
+            for n, rx in enumerate(FACT_RX):
+                for m in rx.findall(part):
+                    m = (m if isinstance(m, str) else m[0]).strip()
+                    if n == 0:
+                        gb = float(re.match(r'[\d.]+', m).group(0))
+                        if gb < 4 or gb > 1024 or (not is_title and not re.search(r'[a-z]{3}', m.split('B', 1)[-1], re.I)):
+                            continue
+                    if n == 3 and m.upper().startswith('A'):
+                        continue                        # 'A3B' alone says little; the HF facts give active params
+                    k = re.sub(r'\s|of', '', m.lower())
+                    if k not in keys:
+                        keys.add(k)
+                        out.append(m)
+    ks = [re.sub(r'\s|of', '', m.lower()) for m in out]
+    out = [m for m, k in zip(out, ks) if not any(o != k and o.startswith(k) for o in ks)]   # '32GB' inside '32 GB of GDDR6'
+    return out[:4]
+
+
+# ---------------------------------------------------------------- engine changelog (one block, not stories)
+ENG_KEEP = [('new model support', r'model ?:|add(ed)? .{0,40}support|support for|new arch'),
+            ('new quant', r'quant|\biq\d_?\w*|\bq\d_\w|mxfp|nvfp|trellis'),
+            ('speed', r'speed|faster|\bperf\b|performance|optimi[sz]|\d+ ?%|\bfused?\b|fusion|kernel'),
+            ('new option', r'add(ed)? (--|option|flag|parameter|endpoint)|new (flag|option|endpoint)')]
+ENG_DROP = re.compile(r'\bfix|crash|revert|refactor|\bci\b|typo|clean ?up|\bdocs?\b|\btests?\b|bump|warning|do not|'
+                      r"don't|remove|disable|workflow|readme|\bsync\b|minor|rename", re.I)
+
+
+def engine_digest(items):
+    out = {}
+    for i in items:
+        if i['kind'] not in ('release', 'commits'):
+            continue
+        eng = i['feed']
+        if eng in ('Ollama', 'ComfyUI', 'llama-swap'):
+            if re.search(r'-rc\d*|beta|alpha', i['title'], re.I):
+                continue
+            hi = re.sub(r'^(highlights|what\'s (new|changed)|changes)\s*', '', i['text'], flags=re.I)[:140]
+            if len(hi) > 30:
+                out.setdefault(eng, []).append(('release', f'{i["title"].split(" ", 1)[-1]}: {hi.rstrip()}…', i['url']))
+            continue
+        head = re.split(r'\s*\(\s*#\d+\s*\)', i['title'])[0]
+        head = re.sub(r'^(llama\.cpp b\d+:|ik_llama\.cpp:)\s*', '', head).strip()
+        if ENG_DROP.search(head):
+            continue
+        for kind, rx in ENG_KEEP:
+            if re.search(rx, head, re.I):
+                out.setdefault(eng, []).append((kind, head[:110], i['url']))
+                break
+    return {k: v[:5] for k, v in out.items()}
 
 
 # ---------------------------------------------------------------- watch list & rising terms
@@ -354,35 +605,31 @@ def watch(items, cards):
                 hits[c['name']].append({'title': i['title'], 'url': i['url'], 'source': i['source'],
                                         'prices': list(dict.fromkeys(prices))[:4]})
     hist_f = os.path.join(DATA, 'price-mentions.jsonl')
-    with open(hist_f, 'a' if SAVE else 'r') as f:
-        for name, hs in hits.items() if SAVE else []:
-            for h in hs:
-                if h['prices']:
-                    f.write(json.dumps({'date': str(TODAY), 'card': name, **h}) + '\n')
+    if SAVE:
+        with open(hist_f, 'a') as f:
+            for name, hs in hits.items():
+                for h in hs:
+                    if h['prices']:
+                        f.write(json.dumps({'date': str(TODAY), 'card': name, **h}) + '\n')
     last = {}
-    for line in open(hist_f):
-        try:
-            r = json.loads(line)
-            last[r['card']] = r
-        except Exception:
-            pass
+    if os.path.exists(hist_f):
+        for line in open(hist_f):
+            try:
+                r = json.loads(line)
+                last[r['card']] = r
+            except Exception:
+                pass
     return hits, last
-
-
-NAME_RX = re.compile(r'\b([A-Z][A-Za-z]{1,14}(?:[- .]?\d[\w.]*)(?:-[A-Za-z0-9.]+)*|[A-Z][a-z]+[A-Z][A-Za-z]+|'
-                     r'llama\.cpp|ik_llama|GGUF|MLX|vLLM|ComfyUI|LoRA|MoE|MTP|QAT|NPU|HBM\d?|VRAM)\b')
-TERM_STOP = re.compile(r'^(AI|CEO|US|UK|EU|PC|GB|TB|Q[1-4]|COVID|H\d|HN|RTX|AMD|Intel|NVIDIA|Apple|Google|Show|Ask|'
-                       r'Windows ?\d+|iOS ?\d+|Linux ?\d|Part ?\d|Day ?\d|Top ?\d+|v\d.*|b\d+|20\d\d.*|\d.*)$')
 
 
 def rising(items):
     counts = {}
     for i in items:
-        if i['kind'] in ('commits', 'release') or i['score'] <= 0:
+        if i['kind'] in ('commits', 'release') or i['cat'] == 'drop':
             continue
         for t in set(m.group(0).strip(' .-') for m in NAME_RX.finditer(i['title'])):
-            if len(t) > 2 and not TERM_STOP.match(t):
-                key = t.lower().replace(' ', '-')
+            if len(t) > 2 and not TERM_STOP.match(t) and not CLOSED.search(t):
+                key = norm(t)
                 counts.setdefault(key, {'term': t, 'n': 0, 'ex': []})
                 counts[key]['n'] += 1
                 if len(counts[key]['ex']) < 3:
@@ -400,7 +647,7 @@ def rising(items):
         base = sum(p.get(k, 0) for p in past) / max(1, len(past))
         if v['n'] >= 3 and (not past or v['n'] >= 2 * base + 1):
             out.append(dict(v, base=round(base, 1), new=bool(past) and base == 0))
-    return sorted(out, key=lambda x: -(x['n'] - x['base']))[:10], len(past)
+    return sorted(out, key=lambda x: -(x['n'] - x['base']))[:8], len(past)
 
 
 # ---------------------------------------------------------------- the model's one sentence
@@ -438,35 +685,53 @@ def ask(prompt, max_tokens=90):
 
 
 NUM = re.compile(r'\d[\d,]*(?:\.\d+)?')
+FILLER = re.compile(r',?\s*(which|this|that|making it|showing)\s+(matters|is relevant|could matter|helps|is important|is useful|'
+                    r'is significant|affects|could affect|may affect|benefits?|shows)[^.]*?(local|cheap|consumer|hardware|'
+                    r'users|enthusiasts|performance)[^.]*', re.I)
+
+
+def tidy(s):
+    s = re.sub(r'\$\\le\$', '≤', s)
+    s = re.sub(r'\$\\ge\$', '≥', s)
+    s = re.sub(r'\$\\times\$', '×', s)
+    return re.sub(r'\$([^$]{1,20})\$', r'\1', s)
 
 
 def summarize(g):
-    i = g['lead']
-    src = i.get('card') or i['text'] or ''
-    if len(src) < 200:                                  # news-wire headline only: borrow the text of the same story elsewhere
-        src = max([src] + [a['text'] for a in g['also'] if a['kind'] != 'hf'], key=len)
-    if len(src) < 200 and i['kind'] not in ('hf', 'commits', 'release'):
-        src = (src + ' ' + page_text(i['url'])).strip()
+    i, h = g['lead'], g['headline']
+    src = tidy(i.get('card') or '') or h['text'] or i['text'] or ''
+    if len(src) < 200:                                  # borrow the longest text of the same story elsewhere
+        src = max([src] + [a['text'] for a in g['items'] if a['kind'] != 'hf'], key=len)
+    if len(src) < 200 and h['kind'] not in ('hf',):
+        src = (src + ' ' + page_text(h['url'])).strip()
     if len(src) < 80:
         return None, 'too little text'
-    prompt = ('You write one line for a daily news page read by people who run AI models on their own affordable '
-              'hardware (CPUs, used GPUs, small boxes).\nUsing ONLY the text below, write ONE plain sentence of at most '
-              '32 words: what happened and, if the text shows it, why it matters for running AI locally or cheaply. '
-              'Do not add any fact, number, name or claim that is not in the text. No hype words. No preamble.\n\n'
-              f'HEADLINE: {i["title"]}\nSOURCE: {i["source"]}\nTEXT: {src[:1800]}\n\nSentence:')
+    src = tidy(src)
+    prompt = ('Write ONE sentence (at most 30 words) for a reader who runs AI models on their own hardware.\n'
+              'Say concretely what is new and give the specific facts the text states: size or parameters, memory or '
+              'VRAM needed, speed, price, license, which hardware or software. If the text states none of these, just '
+              'say plainly what happened. Do not say it "matters for local AI" or similar unless the text itself says so. '
+              'Use only facts in the text. No preamble.\n\n'
+              f'HEADLINE: {h["title"]}\nTEXT: {src[:1800]}\n\nSentence:')
     try:
         s = ask(prompt)
     except Exception as e:
         return None, f'model error: {type(e).__name__}'
     s = re.sub(r'^(sentence|summary)\s*:\s*', '', s.strip().strip('"').split('\n')[0], flags=re.I).strip()
+    s = tidy(FILLER.sub('', s)).strip()
+    if s and s[-1] not in '.!?…':
+        s += '.'
     if len(s) < 20:
         return None, 'empty'
     if len(s.split()) > 45:
         s = ' '.join(s.split()[:45]) + '…'
-    have = {n.replace(',', '').rstrip('.') for n in NUM.findall(src + ' ' + i['title'])}
+    have = {n.replace(',', '').rstrip('.') for n in NUM.findall(src + ' ' + h['title'] + ' ' + i['title'])}
     bad = [n for n in (x.replace(',', '').rstrip('.') for x in NUM.findall(s)) if n not in have]
     if bad:
-        return None, f'dropped: number(s) {", ".join(bad)} not in the source'
+        return None, 'number not in source'
+    new = words(s) - words(h['title']) - words(i['title'])
+    if len(new) < 5:
+        return None, 'only repeats the headline'
     return s, 'ok'
 
 
@@ -489,11 +754,15 @@ h2 small{font:400 .75rem system-ui;color:var(--mut);margin-left:8px}
 .item{padding:10px 0;border-bottom:1px solid var(--line)} .item:last-child{border-bottom:0}
 .item .t{font-weight:650;text-decoration:none} .item .t:hover{text-decoration:underline}
 .item .s{margin:3px 0 0} .item .m{color:var(--mut);font-size:.8rem;margin-top:3px}
-.item .m a{color:var(--mut)} .chip{display:inline-block;background:var(--chip);border-radius:10px;padding:0 7px;margin-right:4px;font-size:.75rem}
+.item .m a{color:var(--mut)} .chip{display:inline-block;background:var(--chip);border-radius:10px;padding:0 7px;margin:2px 4px 0 0;font-size:.75rem}
+.facts{margin-top:4px} .fact{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin:2px 4px 0 0;font-size:.75rem;font-variant-numeric:tabular-nums}
+.fact.fit{border-color:var(--acc);color:var(--acc);font-weight:600} .fact.mine{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.fact.q{color:var(--warn);border-color:var(--warn)}
 .multi{background:var(--acc);color:var(--bg);font-weight:700}
 .top .item .t{font-size:1.08rem}
 .terms{display:flex;flex-wrap:wrap;gap:8px} .term{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;max-width:100%}
 .term b{font-size:.95rem} .term .ex{color:var(--mut);display:block;font-size:.78rem}
+.eng{font-size:.88rem;margin:4px 0} .eng li{margin:2px 0} .eng .k{color:var(--mut);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 table{border-collapse:collapse;width:100%;font-size:.85rem} td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
 th{font-size:.75rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .hit{color:var(--acc);font-weight:600} .muted{color:var(--mut);font-size:.85rem} .warn{color:var(--warn);font-weight:600}
@@ -514,34 +783,72 @@ def ago(d):
 
 
 def render_item(g):
-    i = g['lead']
-    srcs = [i] + g['also']
-    names = list(dict.fromkeys(s['source'] for s in srcs))
+    i, h = g['lead'], g['headline']
+    hf = next((x for x in g['items'] if x['kind'] == 'hf'), None)
+    title = h['title'] if h['kind'] != 'hf' else h['title'].split('/', 1)[-1] + f' ({h["title"].split("/")[0]})'
     meta = []
     if g['nsrc'] > 1:
         meta.append(f'<span class="chip multi">{g["nsrc"]} sources</span>')
-    if i['kind'] == 'hf' and g['also']:
-        vs = ', '.join(f'<a href="{e(a["url"])}">{e(a["title"].split("/")[0])}</a>' for a in g['also'][:6])
-        meta.append(f'{len(g["also"])} more version(s) trending: {vs}')
-    meta.append(e(names[0]))
-    for s in ([] if i['kind'] == 'hf' else g['also'][:3]):
-        if s['source'] != names[0]:
-            meta.append(f'<a href="{e(s["url"])}">{e(s["source"])}</a>')
-    if i.get('points'):
-        meta.append(f'{i["points"]} pts')
-    if i.get('discuss'):
-        meta.append(f'<a href="{e(i["discuss"])}">discussion</a>')
-    if i['kind'] == 'hf':
-        meta.append(f'trending #{i["rank"]} · {i["likes"]:,} likes · {e(i["pipeline"])}' + (' · <b>new on the list</b>' if i['new_on_list'] else ''))
-    w = ago(i['when'])
-    if w and i['kind'] != 'hf':
+    shown, names, links, heads = {h['url']}, {h['source']}, [], []
+    for x in sorted([i] + g['also'], key=lambda x: -lead_key(x)):
+        if x['url'] in shown or x['kind'] == 'hf':
+            continue
+        shown.add(x['url'])
+        if x['source'] not in names:
+            names.add(x['source'])
+            links.append(f'<a href="{e(x["url"])}">{e(x["source"])}</a>')
+        if len(heads) < 3 and len(words(x['title']) - words(h['title'])) >= 3 and not AGGREGATOR.search(x['source']):
+            heads.append(f'<a href="{e(x["url"])}">{e(x["title"][:110])}</a> <span class="muted">({e(x["source"])})</span>')
+    meta.append(e(h['source']) + (' · ' + ' · '.join(links[:4]) if links else ''))
+    if hf:
+        others = [x for x in g['items'] if x['kind'] == 'hf' and x is not hf]
+        meta.append(f'<a href="{e(hf["url"])}">model page</a> · trending #{hf["rank"]} · {hf["likes"]:,} likes'
+                    + (f' · {len(others)} re-upload(s) also trending' if others else ''))
+    pts = max((x.get('points', 0) for x in g['items']), default=0)
+    if pts:
+        meta.append(f'{pts} pts')
+    disc = next((x['discuss'] for x in g['items'] if x.get('discuss')), None)
+    if disc:
+        meta.append(f'<a href="{e(disc)}">discussion</a>')
+    w = ago(h['when']) if h['kind'] != 'hf' else (f'made {ago(hf["when"])}' if hf and hf['when'] else '')
+    if w:
         meta.append(w)
-    s = f'<p class="s">{e(g["summary"])}</p>' if g.get('summary') else (
-        f'<p class="s muted">{e(i["text"][:220])}{"…" if len(i["text"]) > 220 else ""}</p>' if i['text'] and i['kind'] != 'commits' else '')
-    return f'<div class="item"><a class="t" href="{e(i["url"])}">{e(i["title"])}</a>{s}<div class="m">{" · ".join(meta)}</div></div>'
+    facts = []
+    if g.get('mine'):
+        facts.append('<span class="fact mine">already on your box</span>')
+    f = g.get('facts', {})
+    if f.get('params'):
+        facts.append(f'<span class="fact">{f["params"]:.1f}B params' + (f' · {f["active"]:g}B active' if f.get('active') else '') + '</span>')
+        facts.append(f'<span class="fact fit" title="rough guide: 4.5 bits per weight + context">'
+                     f'{e(fit_note(f["params"], f.get("active"), g["cat"] == "media"))}</span>')
+    if f.get('license'):
+        facts.append(f'<span class="fact">license: {e(f["license"])}</span>')
+    if f.get('ctx'):
+        facts.append(f'<span class="fact">{f["ctx"] // 1024}k context</span>')
+    if f.get('gguf'):
+        facts.append(f'<span class="fact fit"><a href="https://huggingface.co/{e(f["gguf"])}">GGUF ready</a></span>')
+    elif hf and g['cat'] != 'media':
+        facts.append('<span class="fact q">no trusted GGUF yet</span>')
+    if g['weights'] == 'unknown' and g['cat'] in ('models', 'media'):
+        facts.append('<span class="fact q">weights released? not stated</span>')
+    facts += [f'<span class="fact">{e(x)}</span>' for x in g.get('tfacts', [])]
+    s = f'<p class="s">{e(g["summary"])}</p>' if g.get('summary') else ''
+    fx = f'<div class="facts">{"".join(facts)}</div>' if facts else ''
+    hx = ('<div class="m">Also: ' + ' · '.join(heads) + '</div>') if heads else ''
+    return f'<div class="item"><a class="t" href="{e(h["url"])}">{e(title)}</a>{s}{fx}{hx}<div class="m">{" · ".join(meta)}</div></div>'
 
 
-def build_page(top, sections, terms, npast, watch_hits, watch_last, cards, status):
+def render_engines(dig):
+    if not dig:
+        return ''
+    out = ['<h2>Engine changelog<small>new model support, quant types and speed work only - fixes and CI left out</small></h2>']
+    for eng, rows in dig.items():
+        lis = ''.join(f'<li><span class="k">{e(k)}</span> <a href="{e(u)}">{e(t)}</a></li>' for k, t, u in rows)
+        out.append(f'<div class="eng"><b>{e(eng)}</b><ul style="margin:2px 0 8px;padding-left:20px">{lis}</ul></div>')
+    return ''.join(out)
+
+
+def build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status):
     when = dt.datetime.now().strftime('%a %b %-d, %Y · %-I:%M %p').upper()
     parts = [f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -553,7 +860,7 @@ def build_page(top, sections, terms, npast, watch_hits, watch_last, cards, statu
 <main class="wrap">''']
     if status.get('warn'):
         parts.append(f'<p class="warn">{e(status["warn"])}</p>')
-    parts.append('<h2>Top stories<small>highest-scoring across every section</small></h2><div class="top">')
+    parts.append('<h2>Top stories</h2><div class="top">')
     parts += [render_item(g) for g in top] or ['<p class="muted">Nothing scored high enough today.</p>']
     parts.append('</div>')
     if terms:
@@ -565,12 +872,13 @@ def build_page(top, sections, terms, npast, watch_hits, watch_last, cards, statu
         parts.append('</div>')
     for cat, (title, _) in CATS.items():
         gs = sections.get(cat, [])
-        if not gs and cat != 'hardware':
-            continue
-        parts.append(f'<h2>{e(title)}</h2>')
-        parts += [render_item(g) for g in gs] or ['<p class="muted">No hardware stories today.</p>']
+        if gs:
+            parts.append(f'<h2>{e(title)}</h2>')
+            parts += [render_item(g) for g in gs]
         if cat == 'hardware':
             parts.append(render_watch(watch_hits, watch_last, cards))
+        if cat == 'runtime':
+            parts.append(render_engines(dig))
     parts.append(GUIDE.format(sources=e(status['sources']), model=e(status['model'])))
     parts.append(f'<footer>Built {e(dt.datetime.now().strftime("%Y-%m-%d %H:%M"))} on a Chuwi MiniBook X (Intel N150). '
                  f'{e(status["counts"])}</footer></main></body></html>')
@@ -578,40 +886,52 @@ def build_page(top, sections, terms, npast, watch_hits, watch_last, cards, statu
 
 
 def render_watch(hits, last, cards):
-    rows = []
+    rows, quiet = [], []
     for c in cards:
-        hs = hits.get(c['name'], [])
+        hs, l = hits.get(c['name'], []), last.get(c['name'])
+        ebay = 'https://www.ebay.com/sch/i.html?' + urllib.parse.urlencode({'_nkw': c['ebay'], 'LH_Sold': 1, 'LH_Complete': 1})
+        if not hs and not l:
+            quiet.append(f'<a href="{e(ebay)}">{e(c["name"])}</a>')
+            continue
         today = ''.join(f'<div><a href="{e(h["url"])}">{e(h["title"][:80])}</a> <span class="muted">({e(h["source"])}'
                         f'{": " + e(", ".join(h["prices"])) if h["prices"] else ""})</span></div>' for h in hs[:3])
-        l = last.get(c['name'])
-        lastp = f'{e(", ".join(l["prices"]))} <span class="muted">{e(l["date"])}, <a href="{e(l["url"])}">{e(l["source"])}</a></span>' if l else '<span class="muted">none yet</span>'
-        ebay = 'https://www.ebay.com/sch/i.html?' + urllib.parse.urlencode({'_nkw': c['ebay'], 'LH_Sold': 1, 'LH_Complete': 1})
+        lastp = (f'{e(", ".join(l["prices"]))} <span class="muted">{e(l["date"])}, <a href="{e(l["url"])}">{e(l["source"])}</a></span>'
+                 if l else '<span class="muted">-</span>')
         rows.append(f'<tr><td><b>{e(c["name"])}</b><div class="muted">{e(c["note"])}</div></td>'
-                    f'<td>{today or "<span class=muted>-</span>"}</td><td>{lastp}</td>'
-                    f'<td><a href="{e(ebay)}">eBay sold</a></td></tr>')
-    return ('<h3 style="margin:18px 0 4px;font-size:1rem">Price watch</h3><p class="muted" style="margin:0 0 6px">Cards and boxes '
-            'people buy for local AI. "In the news today" = any story that names it; "last price seen" = the latest dollar figure printed '
-            'next to its name in a story. eBay sold opens eBay\'s sold listings in your browser (the script itself never reads eBay).</p>'
-            '<div style="overflow-x:auto"><table><tr><th>Hardware</th><th>In the news today</th><th>Last price seen</th><th>Check</th></tr>'
-            + ''.join(rows) + '</table></div>')
+                    f'<td>{today or "<span class=muted>-</span>"}</td><td>{lastp}</td><td><a href="{e(ebay)}">eBay sold</a></td></tr>')
+    out = ('<h3 style="margin:18px 0 4px;font-size:1rem">Price watch</h3><p class="muted" style="margin:0 0 6px">Cards and boxes '
+           'people buy for local AI that were in a story today or have a price on record. "Last price seen" = the latest dollar '
+           'figure printed next to the name in a story. eBay sold opens eBay in your browser (the script never reads eBay).</p>')
+    if rows:
+        out += ('<div style="overflow-x:auto"><table><tr><th>Hardware</th><th>In the news today</th><th>Last price seen</th>'
+                '<th>Check</th></tr>' + ''.join(rows) + '</table></div>')
+    if quiet:
+        out += f'<p class="muted">Quiet today (links = eBay sold): {" · ".join(quiet)}</p>'
+    return out
 
 
 GUIDE = '''<section class="guide" id="guide"><h2 style="margin-top:14px">How to read this page</h2>
 <p><b>What it is.</b> Every night this laptop reads public news feeds and asks a small local AI model to write one plain sentence
 per top story. It looks for the "micro but important" news that matters if you run AI on your own affordable hardware: open-weight
 models that top their class, engines and tricks that make old hardware faster, cheap or unlockable cards before prices climb,
-image/video/audio breakthroughs, security problems in the open-model world, and companies using open models for real work.</p>
-<p><b>How stories are picked.</b> Fixed keyword rules, not the AI: points for local/affordable topics (VRAM, GGUF, llama.cpp,
-quantization, used prices, unlocks, open weights...), points taken away for stock prices, funding rounds, earnings and ads.
-A story reported by several sources gets a <span class="chip multi">N sources</span> badge and ranks higher; that is often the first
-sign the community is moving in a new direction. "Rising today" lists names mentioned far more than usual.</p>
-<p><b>The one-line summaries</b> are written by {model}, using only the story's own text. A summary that contains a number not found
-in the source is thrown away and the source's own text is shown instead (grey). Always click through before acting on a story.
-Links always come straight from the source.</p>
-<p><b>Price watch.</b> eBay does not allow scripts to read its listings, so the page shows prices printed in news and forum posts
-next to each card's name, plus a one-click "eBay sold" link for checking yourself.</p>
+image/video/audio breakthroughs, security problems in the open-model world, laws and licenses that touch open weights, and
+companies using open models for real work.</p>
+<p><b>How stories are picked.</b> Fixed keyword rules, not the AI. Points for local/affordable topics (VRAM, GGUF, llama.cpp,
+quantization, used prices, unlocks, open weights...); points off for stock prices, funding and ads. Left out entirely: news about
+closed models (GPT, Claude, Gemini...) unless it involves open ones, people asking for help, and stories whose weights look API-only.
+Rewrite sites rank below the original source. The same thing reported by several sources becomes one story with a
+<span class="chip multi">N sources</span> badge - often the first sign the community is moving in a new direction. "Rising today"
+lists names mentioned far more than usual.</p>
+<p><b>Grey-bordered boxes are facts read by the script</b>, never by the AI: parameters, license, context and whether a GGUF exists
+(from Hugging Face), and sizes, speeds and prices printed in the story. "Q4 ≈ N GB" is a rough guide (4.5 bits per weight) to the
+memory a model needs; "already on your box" means it is in this laptop's model list.</p>
+<p><b>The one-line summaries</b> are written by {model}, using only the story's own text. A summary with a number not in the
+source, or one that only repeats the headline, is thrown away. Click through before acting on a story; links come straight
+from the source.</p>
+<p><b>Engine changelog</b> keeps only new model support, new quant types, speed work and new options from llama.cpp, ik_llama.cpp,
+Ollama, ComfyUI and llama-swap. <b>Price watch:</b> eBay does not allow scripts to read its listings, so it shows prices printed
+in news and forum posts next to each card's name, plus a one-click "eBay sold" link for checking yourself.</p>
 <p class="muted">Sources: {sources}.</p></section>'''
-
 
 # ---------------------------------------------------------------- publish
 def notify(title, body, urgent=False):
@@ -654,10 +974,10 @@ def publish(page):
 
 
 # ---------------------------------------------------------------- main
-def run(a):
-    os.makedirs(DATA, exist_ok=True)
-    t0 = time.time()
-    cards = json.load(open(os.path.join(REPO, 'watchlist.json')))['cards']
+TOP_MIN, SECTION_MIN, TOP_N, SECTION_MAX = 8.0, 5.5, 6, 6
+
+
+def fetch_all():
     jobs = [(fetch_feed, f) for f in FEEDS] + [(fetch_hn, None), (fetch_hf, None)]
     items, fails, ok = [], [], []
     with cf.ThreadPoolExecutor(6) as ex:
@@ -668,60 +988,95 @@ def run(a):
             if err:
                 log(f'  source failed: {label}: {err}')
             items += its
-    log(f'fetched {len(items)} items from {len(set(ok))} sources ({len(fails)} failed) in {time.time() - t0:.0f} s')
+    return items, sorted(set(ok)), sorted(set(fails))
+
+
+def run(a):
+    os.makedirs(DATA, exist_ok=True)
+    t0 = time.time()
+    cards = json.load(open(os.path.join(REPO, 'watchlist.json')))['cards']
+    cache_f = os.path.join(DATA, 'fetch-latest.json')
+    if a.cached:
+        c = json.load(open(cache_f))
+        items, ok, fails = c['items'], c['ok'], c['fails']
+        for i in items:
+            i['when'] = parse_date(i['when'])
+        log(f'using cached fetch from {c["at"]} ({len(items)} items)')
+    else:
+        items, ok, fails = fetch_all()
+        json.dump({'at': dt.datetime.now().isoformat(timespec='minutes'), 'ok': ok, 'fails': fails,
+                   'items': [dict(i, when=i['when'].isoformat() if i['when'] else None) for i in items]},
+                  open(cache_f, 'w'))
+        log(f'fetched {len(items)} items from {len(ok)} sources ({len(fails)} failed) in {time.time() - t0:.0f} s')
     cutoff = NOW - dt.timedelta(hours=WINDOW_H)
     items = [i for i in items if i['kind'] == 'hf' or (i['when'] and i['when'] >= cutoff) or (not i['when'] and i['kind'] == 'forum')]
     for i in items:
-        i['score'], i['cat'], _ = score(i)
-    items = [i for i in items if i['score'] >= 3.5 and i['url'].startswith('http')]
+        i['text'] = tidy(i['text'])
+        i['score'], i['cat'] = score(i)
+    dig = engine_digest(items)
+    items = [i for i in items if i['cat'] != 'drop' and i['kind'] not in ('release', 'commits')
+             and i['score'] >= 3.5 and i['url'].startswith('http')]
     # stories already shown on an earlier day are skipped unless they gained a lot of attention
     seen_f = os.path.join(DATA, 'seen.json')
     seen = json.load(open(seen_f)) if os.path.exists(seen_f) else {}
     seen = {u: d for u, d in seen.items() if (TODAY - dt.date.fromisoformat(d)).days <= 10}
     items = [i for i in items if seen.get(i['url'], str(TODAY)) == str(TODAY) or i.get('points', 0) >= 300]
     groups = cluster(items)
+    groups = [g for g in groups if not (g['cat'] in ('models', 'media') and g['weights'] == 'api')]
+    mine = local_models()
+    for g in groups:
+        if same_name(g['ents'], mine):
+            g['mine'] = True
+            if g['lead']['kind'] == 'hf' or g['cat'] == 'models':
+                g['score'] -= 4 if g['nsrc'] < 3 else 1  # you have it already: its release page ranks only if big news
+            else:
+                g['score'] += 1                         # engine/hardware news about a model you run: more useful
+    groups.sort(key=lambda g: -g['score'])
     log(f'{len(items)} items passed scoring -> {len(groups)} stories')
 
     top, rest, nhf = [], [], 0
     for g in groups:
-        if len(top) < 6 and (g['lead']['kind'] != 'hf' or nhf < 2):
+        if len(top) < TOP_N and g['score'] >= TOP_MIN and (g['lead']['kind'] != 'hf' or nhf < 2):
             top.append(g)
             nhf += g['lead']['kind'] == 'hf'
         else:
             rest.append(g)
     sections, hfn = {}, {}
     for g in rest:
-        c = g['lead']['cat']
+        if g['score'] < SECTION_MIN:
+            continue
+        c = g['cat']
         if g['lead']['kind'] == 'hf':
             hfn[c] = hfn.get(c, 0) + 1
             if hfn[c] > 4:
                 continue
-        if len(sections.setdefault(c, [])) < 8:
+        if len(sections.setdefault(c, [])) < SECTION_MAX:
             sections[c].append(g)
     shown = top + [g for gs in sections.values() for g in gs]
+    for g in shown:                                     # facts the script reads, never the model
+        hf = next((x for x in g['items'] if x['kind'] == 'hf'), None)
+        if hf:
+            g['facts'] = hf_facts(hf['title'])
+            hf['card'] = model_card(hf['title'])
+        g['tfacts'] = text_facts(g)
 
     flag = os.path.join(HOME, '.cache', 'econ-run-now.active')   # an economy re-run (02:16 recheck) is using the model
-    for _ in range(50):
+    for n in range(50):
         if not os.path.exists(flag) or a.no_llm:
             break
-        if _ == 0:
+        if n == 0:
             log('economy re-run in progress - waiting for it (up to 25 min)')
         time.sleep(30)
     model = llm_setup(not a.no_llm)
     log('model:', model)
     if LLM:
-        for g in shown:
-            if g['lead']['kind'] == 'hf':
-                g['lead']['card'] = model_card(g['lead']['title'])
-        done = 0
-        stats = {}
-        t1 = time.time()
+        stats, done, t1 = {}, 0, time.time()
         for g in shown:
             if time.time() - t1 > a.llm_minutes * 60:
                 stats['time limit'] = stats.get('time limit', 0) + 1
                 continue
             s, why = summarize(g)
-            stats[why.split(':')[0]] = stats.get(why.split(':')[0], 0) + 1
+            stats[why] = stats.get(why, 0) + 1
             if s:
                 g['summary'] = s
                 done += 1
@@ -737,18 +1092,19 @@ def run(a):
     if len(fails) > len(FEEDS) // 2:
         warn = f'Internet trouble overnight: {len(fails)} sources did not answer, so this page is thinner than usual.'
     status = {'warn': warn, 'model': model if LLM else 'no model tonight (' + model + ')',
-              'sources': ', '.join(sorted(set(ok))),
-              'counts': f'{len(items)} stories scored from {len(set(ok))} sources'
-                        + (f'; did not answer: {", ".join(sorted(set(fails)))}' if fails else '') + '.'}
-    page = build_page(top, sections, terms, npast, watch_hits, watch_last, cards, status)
-    for g in shown:
-        seen.setdefault(g['lead']['url'], str(TODAY))
-    if not a.out:
+              'sources': ', '.join(ok),
+              'counts': f'{len(shown)} stories shown of {len(groups)} kept from {len(ok)} sources'
+                        + (f'; did not answer: {", ".join(fails)}' if fails else '') + '.'}
+    page = build_page(top, sections, terms, npast, dig, watch_hits, watch_last, cards, status)
+    if SAVE:
+        for g in shown:
+            for x in g['items']:
+                seen.setdefault(x['url'], str(TODAY))
         json.dump(seen, open(seen_f, 'w'))
         with open(os.path.join(DATA, f'stories-{TODAY}.json'), 'w') as f:
-            json.dump([{'title': g['lead']['title'], 'url': g['lead']['url'], 'source': g['lead']['source'],
-                        'cat': g['lead']['cat'], 'score': g['score'], 'nsrc': g['nsrc'], 'summary': g.get('summary')}
-                       for g in shown], f, indent=1)
+            json.dump([{'title': g['headline']['title'], 'url': g['headline']['url'], 'source': g['headline']['source'],
+                        'cat': g['cat'], 'score': round(g['score'], 2), 'nsrc': g['nsrc'], 'summary': g.get('summary'),
+                        'facts': g.get('facts'), 'tfacts': g.get('tfacts')} for g in shown], f, indent=1)
     return page
 
 
@@ -757,6 +1113,7 @@ def main():
     ap.add_argument('--out', help='write the page here only (preview: no publish, no saved state)')
     ap.add_argument('--no-push', action='store_true', help='build + save locally, do not publish')
     ap.add_argument('--no-llm', action='store_true', help='no model summaries')
+    ap.add_argument('--cached', action='store_true', help='reuse the last fetch (for tuning; with --out)')
     ap.add_argument('--llm-minutes', type=float, default=20, help='stop asking the model after this long (default 20)')
     ap.add_argument('--notify', action='store_true', help='desktop pop-up when it fails')
     a = ap.parse_args()
